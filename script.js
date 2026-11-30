@@ -1138,6 +1138,16 @@ const characterData = {
         // name: 'Cat Toad',
         image: 'images/cat_toad_main_img.png'
     },
+    'toad': {
+        cssFile: 'toad.css',
+        // name: 'Toad',
+        image: 'images/toad_main_img.png'
+    },
+    'dk': {
+        cssFile: 'dk.css',
+        // name: 'DK',
+        image: 'images/dk_main_img.png'
+    },
     // Add more characters and CSS files as needed
 };
 

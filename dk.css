@@ -1,21 +1,21 @@
 body{
     height: 100vh;
     background: linear-gradient(
-        #834d14,
-        #582e01
+        #745543,
+        #743d1e
     ) 0 100% no-repeat;
     background-size: 100% 100%;
     background-attachment: fixed; /* This makes the background fixed and extend beyond the initial viewport */
 }
 
 .button {
-    background-color: #fdd2a3;
+    background-color: #fadab9;
 }
 
 .headerGrid{
-    background-color: #fdd2a3;
+    background-color: #fadab9;
 }
 
 .diceContainer{
-    background-color: #fdd2a3;
+    background-color: #fadab9;
 }
