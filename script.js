@@ -508,7 +508,7 @@ function getRandomItemWithWeightedProbability(array) {
 function displayTotalMoves() {
     const totalMovesElement = document.getElementById('total-moves-content');
     // Update the text content with the total moves
-    totalMovesElement.textContent = `Total Spaces Moved: ${totalMoves}`;
+    totalMovesElement.textContent = totalMoves;
 }
 
 // Function to update the "turn" dropdown menu by 1. This must be above the rollDice function for this to work.
@@ -520,21 +520,13 @@ function updateTurnDropdown() {
 
 // Function to open the stats modal
 function openStatsModal() {
-    const modal = document.getElementById('stats-modal');
-    const contentElement = document.getElementById('total-moves-content');
-    // Check if the element exists before manipulating it
-    if (contentElement) {
-        contentElement.textContent = `Total Spaces Moved: ${totalMoves}`;
-    } else {
-        console.error('Element with ID "total-moves-content" not found.');
-    }    modal.style.display = 'block';
-  }
-  
-  // Function to close the stats modal
-  function closeStatsModal() {
-    const modal = document.getElementById('stats-modal');
-    modal.style.display = 'none';
-  }
+    displayTotalMoves();
+    document.getElementById('stats-modal').style.display = 'block';
+}
+
+function closeStatsModal() {
+    document.getElementById('stats-modal').style.display = 'none';
+}
 
 // Function to open the wheel modal
 function openWheelModal() {
@@ -779,18 +771,18 @@ function updateStatsOnPage() {
     const booSpacesElement = document.getElementById('boo-spaces-count');
     const chanceSpacesElement = document.getElementById('chance-spaces-count');
 
-    blueSpacesElement.textContent = `Blue Spaces: ${blueSpacesCount}`;
-    redSpacesElement.textContent = `Red Spaces: ${redSpacesCount}`;
-    eventSpacesElement.textContent = `Event Spaces: ${eventSpacesCount}`;
-    luckySpacesElement.textContent = `Lucky Spaces: ${luckySpacesCount}`;
-    itemSpacesElement.textContent = `Item Spaces: ${itemSpacesCount}`;
-    bowserSpacesElement.textContent = `Bowser Spaces: ${bowserSpacesCount}`;
-    gameguySpacesElement.textContent = `Game Guy Spaces: ${gameguySpacesCount}`;
-    battleSpacesElement.textContent = `Battle Spaces: ${battleSpacesCount}`;
-    starSpacesElement.textContent = `Star Spaces: ${starSpacesCount}`;
-    bankSpacesElement.textContent = `Bank Spaces: ${bankSpacesCount}`;
-    booSpacesElement.textContent = `Boo Spaces: ${booSpacesCount}`;
-    chanceSpacesElement.textContent = `Chance Spaces: ${chanceSpacesCount}`;
+    blueSpacesElement.textContent = blueSpacesCount;
+    redSpacesElement.textContent = redSpacesCount;
+    eventSpacesElement.textContent = eventSpacesCount;
+    luckySpacesElement.textContent = luckySpacesCount;
+    itemSpacesElement.textContent = itemSpacesCount;
+    bowserSpacesElement.textContent = bowserSpacesCount;
+    gameguySpacesElement.textContent = gameguySpacesCount;
+    battleSpacesElement.textContent = battleSpacesCount;
+    starSpacesElement.textContent = starSpacesCount;
+    bankSpacesElement.textContent = bankSpacesCount;
+    booSpacesElement.textContent = booSpacesCount;
+    chanceSpacesElement.textContent = chanceSpacesCount;
 }
 
 //Event listener for DOMContentLoaded

@@ -357,24 +357,66 @@
 <!--******************** Stats Modal ********************-->
             <div class="button-container">
                 <a href="#" class="button" onclick="openStatsModal()">Stats</a>       
-                <div id="stats-modal" class="modal">
+                <div id="stats-modal" class="modal" role="dialog" aria-modal="true" aria-labelledby="stats-title">
                     <div class="modal-content">
-                        <span class="close" onclick="closeStatsModal()">&times;</span>
-                        <h2>Game Statistics</h2>
-                        <p id="total-moves-content">0</p>
-                        <p id="blue-spaces-count">Blue Spaces: 0</p>
-                        <p id="red-spaces-count">Red Spaces: 0</p>
-                        <p id="event-spaces-count">Event Spaces: 0</p>
-                        <p id="lucky-spaces-count">Lucky Spaces: 0</p>
-                        <p id="item-spaces-count">Item Spaces: 0</p>
-                        <p id="bowser-spaces-count">Bowser Spaces: 0</p>
-                        <p id="gameguy-spaces-count">Game Guy Spaces: 0</p>
-                        <p id="battle-spaces-count">Battle Spaces: 0</p>
-                        <p id="star-spaces-count">Star Spaces: 0</p>
-                        <p id="bank-spaces-count">Bank Spaces: 0</p>
-                        <p id="boo-spaces-count">Boo Spaces: 0</p>
-                        <p id="chance-spaces-count">Chance Spaces: 0</p>
-                        <button id="reset-game-button" class="button" type="button" style="margin-bottom: 10px;">Reset Game</button>
+                        <button type="button" class="stats-close" aria-label="Close statistics" onclick="closeStatsModal()">&times;</button>
+                        <h2 id="stats-title">Game Statistics</h2>
+                        <div class="stats-total">
+                            <img src="images/dice/dice_move_default.png" alt="">
+                            <span>Total Spaces Moved</span>
+                            <strong id="total-moves-content">0</strong>
+                        </div>
+                        <dl class="stats-grid">
+                            <div class="stats-space">
+                                <dt><img src="images/spaces/spaces_blue.png" alt=""><span>Blue</span></dt>
+                                <dd id="blue-spaces-count">0</dd>
+                            </div>
+                            <div class="stats-space">
+                                <dt><img src="images/spaces/spaces_red.png" alt=""><span>Red</span></dt>
+                                <dd id="red-spaces-count">0</dd>
+                            </div>
+                            <div class="stats-space">
+                                <dt><img src="images/spaces/spaces_event.png" alt=""><span>Event</span></dt>
+                                <dd id="event-spaces-count">0</dd>
+                            </div>
+                            <div class="stats-space">
+                                <dt><img src="images/spaces/spaces_lucky.png" alt=""><span>Lucky</span></dt>
+                                <dd id="lucky-spaces-count">0</dd>
+                            </div>
+                            <div class="stats-space">
+                                <dt><img src="images/spaces/spaces_item.png" alt=""><span>Item</span></dt>
+                                <dd id="item-spaces-count">0</dd>
+                            </div>
+                            <div class="stats-space">
+                                <dt><img src="images/spaces/spaces_bowser.png" alt=""><span>Bowser</span></dt>
+                                <dd id="bowser-spaces-count">0</dd>
+                            </div>
+                            <div class="stats-space">
+                                <dt><img src="images/spaces/spaces_gameguy.png" alt=""><span>Game Guy</span></dt>
+                                <dd id="gameguy-spaces-count">0</dd>
+                            </div>
+                            <div class="stats-space">
+                                <dt><img src="images/spaces/spaces_battle.png" alt=""><span>Battle</span></dt>
+                                <dd id="battle-spaces-count">0</dd>
+                            </div>
+                            <div class="stats-space">
+                                <dt><img src="images/spaces/spaces_star.png" alt=""><span>Star</span></dt>
+                                <dd id="star-spaces-count">0</dd>
+                            </div>
+                            <div class="stats-space">
+                                <dt><img src="images/spaces/spaces_bank.png" alt=""><span>Bank</span></dt>
+                                <dd id="bank-spaces-count">0</dd>
+                            </div>
+                            <div class="stats-space">
+                                <dt><img src="images/spaces/spaces_boo.png" alt=""><span>Boo</span></dt>
+                                <dd id="boo-spaces-count">0</dd>
+                            </div>
+                            <div class="stats-space">
+                                <dt><img src="images/spaces/spaces_chance.png" alt=""><span>Chance</span></dt>
+                                <dd id="chance-spaces-count">0</dd>
+                            </div>
+                        </dl>
+                        <button id="reset-game-button" type="button">Reset Game</button>
                     </div>
                 </div>
 <!--******************** Spin the Wheel Modal ********************-->
