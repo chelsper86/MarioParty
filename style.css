@@ -85,6 +85,27 @@ body{
     font-family: "Poppins", sans-serif;
 }
 
+#wheel-modal {
+    height: 100dvh;
+}
+
+#wheel-modal .modal-content {
+    width: min(calc(100% - 24px), 540px);
+    margin: 12px auto;
+    /* Override the fixed inline max-height so the scroll area ends on screen. */
+    max-height: min(700px, calc(100vh - 24px)) !important;
+    max-height: min(700px, calc(100dvh - 24px)) !important;
+    overflow-y: auto;
+}
+
+#wheel-modal .iframe-container iframe {
+    display: block;
+    width: min(100%, 250px);
+    height: auto;
+    aspect-ratio: 1;
+    margin-inline: auto;
+}
+
 .headerContainer{
     display: flex;
     justify-content: center;
@@ -156,6 +177,29 @@ body{
     object-fit: cover;
 }
 
+#character-image {
+    anchor-name: --character-portrait;
+}
+
+#last-movement-roll[hidden] {
+    display: none;
+}
+
+#last-movement-roll {
+    position: absolute;
+    bottom: 5%;
+    width: 15%;
+    box-sizing: border-box;
+    aspect-ratio: 1;
+    border: clamp(1px, 0.35vw, 4px) solid white;
+    border-radius: 8%;
+    object-fit: contain;
+    z-index: 1;
+    left: 30%;
+    /* Reflect the left badge's far edge (5% inset + 15% width) across the portrait. */
+    left: calc(anchor(--character-portrait left) + anchor(--character-portrait right) - 20%);
+}
+
 /*#character-name{
     margin: 0;
     padding: 0;
@@ -180,7 +224,7 @@ h1{
     margin-left: 2.5vw;
 }
 
-.container, .diceDropDownParentContainer{
+.container{
     display: flex;
     align-items: center;
     padding: 1vw;
@@ -259,82 +303,6 @@ h1{
     margin: 1vw;
 }*/
 
-.itemContainer select{
-    width: 5vw; /* Adjusts the width of the dropdown to fill its parent container */
-    height: 5vw; /* Adjusts the height of the dropdown */
-    overflow: hidden; /* Hide overflowed text */
-    font-size: 1.2rem; /* Optional: Adjusts the font size for readability */
-    padding: 0.5vw; /* Optional: Adds some padding inside the dropdown */
-    color: transparent; /* Hide the selected text */
-}
-
-/* Override the generic itemContainer select sizing for the dice dropdown */
-.itemContainer select.diceDropdown{
-  position: absolute;
-  inset: 0;
-
-  width: 100%;
-  height: 100%;
-
-  padding: 0;
-  margin: 0;
-  border: none;
-
-  font-size: 0;      /* avoid font-metrics weirdness */
-  line-height: 0;
-
-  background: transparent;
-  color: transparent;
-
-  appearance: none;
-  -webkit-appearance: none;
-  -moz-appearance: none;
-
-  cursor: pointer;
-}
-
-.itemDropDownContainer{
-    position: relative; /* Make this the positioning context */
-    display: flex;
-    gap: 1.5vw;
-    width: auto;
-    align-items: center;
-    justify-content: center;
-}
-
-/*.itemDropDownContainer img{
-    /*flex-shrink: 0; /* Prevents the image from resizing */
-    /*width: auto; /* Maintain the image's original aspect ratio */
-    /*height: auto; /* Maintain the image's original aspect ratio */
-    /*max-width: 12.5vw; /* Optional: Ensure the image doesn't exceed this size */
-    /*max-height: 12.5vw; /* Optional: Maintain proportionality */
-/*}*/
-
-.itemDropDownContainer select {
-    flex-grow: 1; /* Optional: Makes the dropdown fill the available space */
-    max-width: 100%; /* Prevents overflow */
-    height: auto;
-    padding: 0.5vw; /* Adjust for better alignment */
-}
-
-.diceDropDownInline{
-  position: relative;
-  top: auto;
-  right: auto;
-  transform: none;
-  width: 12.5vw;
-  height: 12.5vw;
-  max-width: none;
-  max-height: none;
-
-  padding: 0;
-  margin: 0;
-
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
 #diceThumbnailContainer {
     position: absolute;
     width: 100%;
@@ -377,67 +345,6 @@ h1{
     align-items: center;
     cursor: pointer;
 }
-/*
-.diceDropDownParentContainer{
-  position: absolute;
-  /*z-index: 50;
-
-  width: 15vmin;
-  height: 15vmin;
-  max-width: 70px;
-  max-height: 70px;
-
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: transparent;
-  background-color: transparent;
-}*/
-
-.diceDropDownContainer{
-  width: 100%;
-  height: 100%;
-  background-image: url('images/2d_dropdown_dice.png');
-  background-size: contain;
-  background-repeat: no-repeat;
-  background-position: center;
-  position: relative;
-}
-
-/* Press: slight squash */
-.diceDropDownParentContainer:active .diceDropDownContainer{
-  transform: scale(0.97);
-  filter: drop-shadow(0 0.3vmin 0.7vmin rgba(0,0,0,0.25));
-}
-
-.diceDropdown{
-  position: absolute;
-  inset: 0; /* top:0; right:0; bottom:0; left:0 */
-  width: 100%;
-  height: 100%;
-
-  background: transparent;
-  color: transparent;
-
-  border: none;
-  padding: 0;
-  margin: 0;
-
-  appearance: none;
-  -webkit-appearance: none;
-  -moz-appearance: none;
-
-  cursor: pointer;
-}
-
-.diceDropdown option{
-    background-color: white;
-}
-
-.diceDropdown:focus{
-  outline: none;
-}
-
 .dropdown option, .dropdown option{
     background-color: white;
 }
@@ -447,31 +354,6 @@ h1{
     align-items: center;
     text-align: center;
     justify-content: center;
-}
-
-.itemDropdown{
-    position: absolute; /* Position relative to the nearest relative ancestor */
-    bottom: 0; /* Align to the bottom */
-    right: 0; /* Align to the right */
-    transform: translate(0%, 0%); /* Optional: add some offset to make it overlap nicely */
-    box-sizing: border-box;
-    border-style: none;
-    appearance: none; /* Reset default browser styling */
-    -webkit-appearance: none; /* WebKit browsers (Chrome, Safari) */
-    -moz-appearance: none; /* Firefox */
-    background-image: url('images/drop_down_triangle.png');
-    background-size: 50%; /* Scale the arrow relative to the container */
-    background-repeat: no-repeat;
-    background-position: right bottom; /* Keep arrow at the bottom-right */
-    background-color: inherit;
-    width: 100%; /* Ensure dropdown width matches container */
-    height: 3em; /* Allow height to adjust naturally */
-    line-height: .5em; /* Align text vertically inside the dropdown */
-    padding-right: 2em; /* Add padding to ensure arrow does not overlap text */
-}
-
-.itemDropdown option{
-    background-color: white;
 }
 
 #die-0{
@@ -495,10 +377,6 @@ h1{
     100%{
         transform: rotate(20deg);
     }
-}
-
-#image-description{
-    display: none; /* Hide the item description initially */
 }
 
 .close{
@@ -597,7 +475,8 @@ h3 {
     justify-content: center;
 }
 
-.space-option{
+.space-option,
+#item-options button {
     width: 12vw;
     height: 12vw;
     margin: 3vw;
@@ -639,12 +518,14 @@ h3 {
     height: 100vh;
     background-color: rgba(0, 0, 0, 0.7);
     justify-content: center;
-    align-items: center;
+    align-items: flex-start;
 }
 
 #hiddenBlockModal .modal-content{
     background-color: #fefefe;
-    margin: auto;
+    margin: 10% auto;
+    max-height: 55vh;
+    overflow: auto;
     padding: 20px;
     border: 1px solid #888;
     border-radius: 15px;
@@ -656,8 +537,13 @@ h3 {
 
 .hidden-block{
     height: auto;
-    width: 25vw;
-    margin: 3vw;
+    width: min(25vw, 18vh);
+    margin: 1vh 0;
+}
+
+#hiddenBlockModal h3,
+#hiddenBlockModal h4 {
+    font-size: clamp(1rem, 4vw, 1.5rem);
 }
 
 .close-button{
@@ -672,4 +558,145 @@ h3 {
 h4{
     font-size: 6vw;
     font-weight: normal;
+}
+.item-slot,
+#ability-slot,
+#open-dice-picker {
+    display: block;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    cursor: pointer;
+}
+
+.item-slot img,
+#ability-slot img,
+#open-dice-picker img {
+    display: block;
+}
+
+.item-dialog {
+    box-sizing: border-box;
+    width: min(90vw, 650px);
+    margin: auto;
+    max-height: 85vh;
+    overflow: auto;
+    padding: clamp(12px, 3vw, 24px);
+    border: 1px solid #888;
+    border-radius: 15px;
+    background: #fefefe;
+    color: #222;
+    font-family: "Poppins", sans-serif;
+}
+
+.item-dialog::backdrop {
+    background: rgba(0, 0, 0, 0.7);
+}
+
+.item-dialog h3 {
+    font-size: clamp(1.25rem, 4vw, 1.75rem);
+    margin: 0 0 16px;
+    text-align: center;
+}
+
+#item-description,
+#ability-description {
+    text-align: center;
+}
+
+#item-picker,
+#dice-picker,
+#ability-picker {
+    width: 70%;
+    max-width: 800px;
+    padding: 20px;
+}
+
+#item-picker h3,
+#dice-picker h3,
+#ability-picker h3 {
+    font-size: 7vw;
+    margin: 0;
+}
+
+#item-options {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+}
+
+#item-options button,
+#dice-options button,
+#ability-options button {
+    padding: 0;
+    border: 0;
+    background: transparent;
+}
+
+#item-options img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+}
+
+#dice-options,
+#ability-options {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-auto-rows: 1fr;
+    align-items: start;
+    gap: clamp(12px, 3vw, 28px);
+    margin-top: 16px;
+}
+
+#dice-options button,
+#ability-options button {
+    min-width: 0;
+    overflow-wrap: anywhere;
+    color: inherit;
+    font-family: inherit;
+    font-size: clamp(0.75rem, 2.5vw, 1rem);
+    font-weight: 600;
+    line-height: 1.2;
+    cursor: pointer;
+}
+
+#dice-options img,
+#ability-options img {
+    display: block;
+    width: min(100%, 12vw);
+    aspect-ratio: 1;
+    object-fit: contain;
+    margin: 0 auto 6px;
+}
+
+.item-dialog-actions button {
+    padding: 8px;
+    border: 1px solid #aaa;
+    border-radius: 8px;
+    background: white;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+}
+
+.item-dialog-actions button:hover {
+    background: #eee;
+}
+
+.item-dialog-actions {
+    display: flex;
+    justify-content: center;
+    gap: 12px;
+    margin-top: 16px;
+}
+
+#ability-slot {
+    margin-left: 1vw;
+}
+
+#ability-slot img {
+    aspect-ratio: 1;
+    object-fit: contain;
 }

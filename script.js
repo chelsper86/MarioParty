@@ -1,5 +1,8 @@
 let moveDice = document.querySelectorAll(".dice-wrapper");
+const itemSlots = Array.from(document.querySelectorAll('.item-slot'));
 let totalMoves = 0;
+let lastMovementRoll = null;
+let selectedAbility = null;
 let rollType = 'move'; // Default roll type
 let selectedSpace = null;
 let blueSpacesCount = 0;
@@ -21,6 +24,12 @@ const STORAGE_KEY = 'board_game_tracker_v1';
 /*************************************************
  * LOCAL STORAGE PERSISTENCE (GAME STATE)
  *************************************************/
+function setSlotItem(slot, item) {
+    slot.dataset.item = item;
+    slot.querySelector('img').src = itemImages[item];
+    slot.setAttribute('aria-label', `Item slot ${slot.dataset.slotNumber}: ${item === 'Item' ? 'empty' : item}`);
+}
+
 function saveState() {
     const state = {
         // counts
@@ -41,6 +50,9 @@ function saveState() {
         selectedSpace,
         currentTurn,
         totalMoves,
+        lastMovementRoll,
+        selectedAbility,
+        items: itemSlots.map(slot => slot.dataset.item),
 
         // dropdowns (guarded if elements not present yet)
         turnValue: document.getElementById('turn_drop_down')?.value ?? null,
@@ -76,6 +88,7 @@ function loadState() {
         selectedSpace = state.selectedSpace ?? null;
         currentTurn   = state.currentTurn   ?? 0;
         totalMoves    = state.totalMoves    ?? 0;
+        lastMovementRoll = state.lastMovementRoll ?? null;
 
         // restore dropdown values if present
         const turnDropdown = document.getElementById('turn_drop_down');
@@ -86,10 +99,20 @@ function loadState() {
         if (starDropdown && state.starValue != null) starDropdown.value = state.starValue;
         if (coinDropdown && state.coinValue != null) coinDropdown.value = state.coinValue;
 
+        const savedItems = Array.isArray(state.items) ? state.items : [];
+        itemSlots.forEach((slot, index) => {
+            const item = savedItems[index];
+            setSlotItem(slot, Object.hasOwn(itemImages, item) ? item : 'Item');
+        });
+
+        selectedAbility = Object.hasOwn(abilities, state.selectedAbility) ? state.selectedAbility : null;
+        renderAbilitySlot();
+
         // refresh UI
         updateStatsOnPage();
         displayTotalMoves();
         renderSelectedSpaceImage();
+        renderLastMovementRoll();
     } catch (e) {
         console.error('loadState failed (clearing saved state):', e);
         localStorage.removeItem(STORAGE_KEY);
@@ -103,11 +126,16 @@ function resetGameState() {
     selectedSpace = null;
     currentTurn = 0;
     totalMoves = 0;
+    lastMovementRoll = null;
+    selectedAbility = null;
+    renderAbilitySlot();
 
     // reset UI
     updateStatsOnPage();
     displayTotalMoves();
     clearSelectedSpaceImage();
+    itemSlots.forEach(slot => setSlotItem(slot, 'Item'));
+    renderLastMovementRoll();
 
     // reset dropdowns (optional defaults)
     const turnDropdown = document.getElementById('turn_drop_down');
@@ -434,18 +462,15 @@ window.addEventListener("load", (event) => {
         });
     });
 
-    // Close the hidden block modal
-    hiddenBlockClose.addEventListener('click', () => {
-    hiddenBlockModal.style.display = 'none';
+    function rollHiddenBlockReward() {
+        hiddenBlockModal.style.display = 'none';
 
-    // Update rollType to "block" and refresh the dice display
-    setRollType('block');
+        setRollType('block');
+        rollBlockDice();
+    }
 
-    // Trigger the onchange event for the dropdown to update the UI to show that the hidden block dice was selected. Without this, the dropdown menu will not update and will still think you are on the move dice.
-    const diceDropdown = document.getElementById('rollType');
-    diceDropdown.value = 'block'; // Set the dropdown to "block"
-    diceDropdown.dispatchEvent(new Event('change')); // Trigger the onchange event
-    });
+    hiddenBlockClose.addEventListener('click', rollHiddenBlockReward);
+    hiddenBlockModal.querySelector('.hidden-block').addEventListener('click', rollHiddenBlockReward);
 
      // Preload all dice images
     const allImages = [
@@ -616,6 +641,11 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   });
 
+  itemSlots.forEach((slot, index) => {
+    slot.dataset.slotNumber = index + 1;
+    setSlotItem(slot, 'Item');
+  });
+
   // Restore saved game state (survives refresh)
   loadState();
 
@@ -630,7 +660,7 @@ document.addEventListener('DOMContentLoaded', () => {
 const resetBtn = document.getElementById('reset-game-button');
 if (resetBtn) {
   resetBtn.addEventListener('click', () => {
-    const confirmReset = window.confirm('You will lose all of your stats if you continue?');
+    const confirmReset = window.confirm('Reset the game and clear your stats and items?');
     if (!confirmReset) return;
 
     resetGameState();
@@ -647,6 +677,26 @@ if (resetBtn) {
 }
 });
 
+function renderLastMovementRoll() {
+    const badge = document.getElementById('last-movement-roll');
+    const face = moveDiceImages[lastMovementRoll?.value];
+    badge.hidden = !face;
+    if (face) {
+        badge.src = face;
+        badge.alt = `Last movement roll: ${lastMovementRoll.value}`;
+    } else {
+        badge.removeAttribute('src');
+        badge.alt = '';
+    }
+}
+
+function recordMovementRoll(value, image) {
+    totalMoves += value;
+    lastMovementRoll = { value };
+    renderLastMovementRoll();
+    document.querySelector('#die-0').src = image;
+}
+
 function rollMoveDice() {
     // Check if the maximum number of turns (12) has been reached
     if (currentTurn >= 12) {
@@ -657,12 +707,9 @@ function rollMoveDice() {
     setTimeout(function () {
         let dieValue = Math.floor(Math.random() * (10-1+1))+1;
         console.log(dieValue);
-        // Add the current roll value to the total
-        totalMoves += dieValue;
         // Set the data-value attribute with the current roll value
         document.querySelector("#die-0").setAttribute("data-value", dieValue);
-        // Set the image source
-        document.querySelector("#die-0").setAttribute("src", moveDiceImages[dieValue]);
+        recordMovementRoll(dieValue, moveDiceImages[dieValue]);
         // Make the dice image visible
         document.querySelector("#die-0").style.visibility = "visible";
         // Increment the turn counter
@@ -813,10 +860,7 @@ function rollCursedDice() {
     setTimeout(function () {
         let dieValue = Math.floor(Math.random() * 3) + 1;
         console.log(dieValue);
-        // Add the current roll value to the total
-        totalMoves += dieValue;
-        // Set the image source using cursedDiceImages
-        document.querySelector("#die-0").setAttribute("src", cursedDiceImages[dieValue - 1]);
+        recordMovementRoll(dieValue, cursedDiceImages[dieValue - 1]);
         // Make the dice image visible
         document.querySelector("#die-0").style.visibility = "visible";
         // Increment the turn counter
@@ -876,10 +920,7 @@ function rollMiniDice() {
     setTimeout(function () {
         let dieValue = Math.floor(Math.random() * 6) + 1;
         console.log(dieValue);
-        // Add the current roll value to the total
-        totalMoves += dieValue;
-        // Set the image source using cursedDiceImages
-        document.querySelector("#die-0").setAttribute("src", miniDiceImages[dieValue - 1]);
+        recordMovementRoll(dieValue, miniDiceImages[dieValue - 1]);
         // Make the dice image visible
         document.querySelector("#die-0").style.visibility = "visible";
         // Increment the turn counter
@@ -919,7 +960,143 @@ function rollChanceDice() {
     }, 1250);
 }
 
-// Update the rollType when the dropdown changes
+const abilities = {
+    'coupon-clipper': {
+        name: 'Coupon Clipper',
+        description: 'All shop items are half off, with a minimum price of 5 coins.'
+    },
+    'locksmith': {
+        name: 'Locksmith',
+        description: 'Pass through gates without a key.'
+    },
+    'world-traveler': {
+        name: 'World Traveler',
+        description: 'Collect 20 coins whenever you land on or pass space #1.'
+    },
+    'online-shopper': {
+        name: 'Online Shopper',
+        description: 'Order a shop item from anywhere during your turn for 5 coins above its normal price.'
+    },
+    'ghost-whisperer': {
+        name: 'Ghost Whisperer',
+        description: 'Boo is your friend and will never steal from you.'
+    },
+    'bowser-immunization': {
+        name: 'Bowser Immunization',
+        description: 'Ignore Bowser and Bowser Fury Spaces when you land on them. You are also immune to effects when another player lands on a Bowser Space. You cannot opt out of this immunity.'
+    },
+    'bank-robber': {
+        name: 'Bank Robber',
+        description: 'Gain 10 coins from the bank whenever you pass a Bank Space, even if the bank is empty.'
+    },
+    'color-blind': {
+        name: 'Color Blind',
+        description: 'Treat all Red Spaces as Blue Spaces.'
+    },
+    'marathon-runner': {
+        name: 'Marathon Runner',
+        description: 'You may add 2 to your Move Dice rolls. These extra spaces do not count toward your end-of-game movement total.'
+    },
+    'participation-trophy': {
+        name: 'Participation Trophy',
+        description: 'Gain 5 coins after every minigame, even if you win. In a coin-based minigame, keep the coins you earn during the minigame instead.'
+    },
+    'reversal': {
+        name: 'Reversal',
+        description: 'At the start of each turn, choose whether to move forward or backward.'
+    },
+    'skipper': {
+        name: 'Skipper',
+        description: 'Skip a turn and roll twice on your next turn.'
+    }
+};
+
+const abilitySlot = document.getElementById('ability-slot');
+const abilityPicker = document.getElementById('ability-picker');
+const abilityOptions = document.getElementById('ability-options');
+const abilityDetails = document.getElementById('ability-details');
+
+function renderAbilitySlot() {
+    const image = abilitySlot.querySelector('img');
+    const ability = abilities[selectedAbility];
+    image.src = `images/abilities/${selectedAbility ?? 'ability-default'}.png`;
+    abilitySlot.setAttribute('aria-label', ability ? `Ability: ${ability.name}` : 'Choose Ability');
+}
+
+abilitySlot.addEventListener('click', () => {
+    if (!selectedAbility) {
+        abilityPicker.showModal();
+        return;
+    }
+
+    const ability = abilities[selectedAbility];
+    document.getElementById('ability-name').textContent = ability.name;
+    document.getElementById('ability-description').textContent = ability.description;
+    abilityDetails.showModal();
+});
+
+document.getElementById('change-ability').addEventListener('click', () => {
+    abilityDetails.close();
+    abilityPicker.showModal();
+});
+
+for (const [id, ability] of Object.entries(abilities)) {
+    const option = document.createElement('button');
+    option.type = 'button';
+
+    const image = document.createElement('img');
+    image.src = `images/abilities/${id}.png`;
+    image.alt = '';
+    option.append(image, ability.name);
+
+    option.addEventListener('click', () => {
+        selectedAbility = id;
+        renderAbilitySlot();
+        saveState();
+        abilityPicker.close();
+    });
+
+    abilityOptions.append(option);
+}
+
+const dicePicker = document.getElementById('dice-picker');
+const diceOptions = document.getElementById('dice-options');
+const diceChoices = {
+    move: 'Move Dice',
+    lucky: 'Lucky Dice',
+    character: 'Character Dice',
+    cursed: 'Cursed Dice',
+    bowser: 'Bowser Dice',
+    bowserFury: 'Bowser Fury Dice',
+    toadShop: 'Toad Shop Dice',
+    bowserShop: 'Bowser Shop Dice',
+    block: 'Hidden Block Dice',
+    mini: 'Mini Dice',
+    battle: 'Battle Dice',
+    chance: 'Chance Dice',
+};
+
+document.getElementById('open-dice-picker').addEventListener('click', () => {
+    dicePicker.showModal();
+});
+
+for (const [type, label] of Object.entries(diceChoices)) {
+    const option = document.createElement('button');
+    option.type = 'button';
+
+    const image = document.createElement('img');
+    image.src = defaultImages[type];
+    image.alt = '';
+    option.append(image, label);
+
+    option.addEventListener('click', () => {
+        setRollType(type);
+        dicePicker.close();
+    });
+
+    diceOptions.append(option);
+}
+
 function setRollType(value) {
     rollType = value;
     setDefaultImage();
@@ -1166,7 +1343,6 @@ if (characterData[character]) {
 }
 
 const itemDescriptions = {
-    'Item': 'Select an item from the dropdown menu to display it here.',
     'Red Mushroom': 'Adds 5 to your roll.',
     'Gold Mushroom': 'Adds 10 to your roll.',
     'Mini Mushroom': 'Make any player, including yourself, small for 1 turn. Small players may only move up to 6 spaces, but they can squeeze through gates with no key. If another player lands on or moves past a mini player, they are squished, and lose 5 coins.',
@@ -1187,130 +1363,58 @@ const itemDescriptions = {
     // Add descriptions for other items
 };
 
-// Function to update the item image for the first dropdown
-function updateItemImage() {
-    const itemSelect = document.getElementById('item1_drop_down');
-    const itemImage = document.getElementById('item-image1');
-    const selectedItem = itemSelect.value;
-    itemImage.src = itemImages[selectedItem];
-    // Get the image path and description from your itemImages and itemDescriptions objects
-    const imagePath = itemImages[selectedItem];
-    const description = itemDescriptions[selectedItem];
-    // Update the item image's src
-    itemImage.src = imagePath;
-    // Update the modal description content
-    const modalDescriptionElement = document.getElementById('modal-description');
-    modalDescriptionElement.textContent = description;
-}
+const itemPicker = document.getElementById('item-picker');
+const itemDetails = document.getElementById('item-details');
+const itemOptions = document.getElementById('item-options');
+let activeItemSlot;
 
-// Function to update the item image for the second dropdown
-function updateItemImage2() {
-    const itemSelect = document.getElementById('item2_drop_down');
-    const itemImage = document.getElementById('item-image2'); // Use the unique ID for the second item image
-    const selectedItem = itemSelect.value;
-    itemImage.src = itemImages[selectedItem];
-}
-
-// Function to update the item image for the third dropdown
-function updateItemImage3() {
-    const itemSelect = document.getElementById('item3_drop_down');
-    const itemImage = document.getElementById('item-image3'); // Use the unique ID for the third item image
-    const selectedItem = itemSelect.value;
-    itemImage.src = itemImages[selectedItem];
-}
-
-// Show the modal when the user clicks on the 1st item image
-document.getElementById('item-image1').addEventListener('click', function (event) {
-    event.stopPropagation();
-    const modal = document.getElementById('image-description-modal');
-    const modalDescription = document.getElementById('modal-description');
-    const selectedItem = document.getElementById('item1_drop_down').value;
-    modalDescription.textContent = itemDescriptions[selectedItem];
-    modal.style.display = 'block';
-});
-
-// Add an event listener to toggle the item description on 1st item image click
-document.getElementById('item-image1').addEventListener('click', function (event) {
-    event.stopPropagation();
-    const descriptionElement = document.getElementById('image-description');
-    if (descriptionElement.style.display === 'none') {
-        descriptionElement.style.display = 'block'; // Show the description
-    } else {
-        descriptionElement.style.display = 'none'; // Hide the description
-    }
-});
-
-// Show the modal when the user clicks on the 2nd item image
-document.getElementById('item-image2').addEventListener('click', function (event) {
-    event.stopPropagation();
-    const modal = document.getElementById('image-description-modal');
-    const modalDescription = document.getElementById('modal-description');
-    const selectedItem = document.getElementById('item2_drop_down').value;
-    modalDescription.textContent = itemDescriptions[selectedItem];
-    modal.style.display = 'block';
-});
-
-// Add an event listener to toggle the item description on 2nd item image click
-document.getElementById('item-image2').addEventListener('click', function (event) {
-    event.stopPropagation();
-    const descriptionElement = document.getElementById('image-description');
-    if (descriptionElement.style.display === 'none') {
-        descriptionElement.style.display = 'block'; // Show the description
-    } else {
-        descriptionElement.style.display = 'none'; // Hide the description
-    }
-});
-
-// Show the modal when the user clicks on the 3rd item image
-document.getElementById('item-image3').addEventListener('click', function (event) {
-    event.stopPropagation();
-    const modal = document.getElementById('image-description-modal');
-    const modalDescription = document.getElementById('modal-description');
-    const selectedItem = document.getElementById('item3_drop_down').value;
-    modalDescription.textContent = itemDescriptions[selectedItem];
-    modal.style.display = 'block';
-});
-
-// Add an event listener to toggle the item description on 3rd item image click
-document.getElementById('item-image3').addEventListener('click', function (event) {
-    event.stopPropagation();
-    const descriptionElement = document.getElementById('image-description');
-    if (descriptionElement.style.display === 'none') {
-        descriptionElement.style.display = 'block'; // Show the description
-    } else {
-        descriptionElement.style.display = 'none'; // Hide the description
-    }
-});
-
-// Close the modal when the user clicks the close button (×)
-document.getElementById('modal-close').addEventListener('click', function(event) {
-    event.stopPropagation();
-    const modal = document.getElementById('image-description-modal');
-    modal.style.display = 'none';
-});
-
-// Close any modal when clicking outside its content
-window.addEventListener('click', function (event) {
-    // Select all modals on the page
-    document.querySelectorAll('.modal').forEach(modal => {
-        // If the click target *is* the modal overlay (not the content), close it
-        if (event.target === modal) {
-            modal.style.display = 'none';
+itemSlots.forEach(slot => {
+    slot.addEventListener('click', () => {
+        activeItemSlot = slot;
+        const item = slot.dataset.item;
+        if (item === 'Item') {
+            itemPicker.showModal();
+            return;
         }
+
+        document.getElementById('item-name').textContent = item;
+        document.getElementById('item-description').textContent = itemDescriptions[item];
+        itemDetails.showModal();
     });
 });
 
-// Initially update the item image
-updateItemImage();
-// Listen for changes in the item dropdown menu
-document.getElementById('item1_drop_down').addEventListener('change', updateItemImage);
-// ... (repeat the above two blocks for other item dropdowns if needed)
-// Initially update the item image for the second dropdown
-updateItemImage2();
-// Listen for changes in the second item dropdown menu
-document.getElementById('item2_drop_down').addEventListener('change', updateItemImage2);
-// Initially update the item image for the third dropdown
-updateItemImage3();
-// Listen for changes in the third item dropdown menu
-document.getElementById('item3_drop_down').addEventListener('change', updateItemImage3);
+for (const item of Object.keys(itemImages)) {
+    if (item === 'Item') continue;
+
+    const option = document.createElement('button');
+    option.type = 'button';
+
+    const image = document.createElement('img');
+    image.src = itemImages[item];
+    image.alt = '';
+    option.setAttribute('aria-label', item);
+    option.append(image);
+
+    option.addEventListener('click', () => {
+        setSlotItem(activeItemSlot, item);
+        saveState();
+        itemPicker.close();
+    });
+
+    itemOptions.append(option);
+}
+
+document.getElementById('use-item').addEventListener('click', () => {
+    setSlotItem(activeItemSlot, 'Item');
+    saveState();
+    itemDetails.close();
+});
+
+// Close optional dialogs when their backdrop is clicked.
+window.addEventListener('click', event => {
+    if (event.target.matches('.modal:not(#spaceModal, #hiddenBlockModal)')) {
+        event.target.style.display = 'none';
+    }
+});
+
 });
