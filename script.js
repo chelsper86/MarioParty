@@ -462,15 +462,32 @@ window.addEventListener("load", (event) => {
         });
     });
 
-    function rollHiddenBlockReward() {
-        hiddenBlockModal.style.display = 'none';
+    const hiddenBlockButton = hiddenBlockModal.querySelector('.hidden-block');
+    let blockBreakTimer = null;
 
+    function rollHiddenBlockReward() {
+        if (hiddenBlockModal.style.display !== 'flex') return;
+
+        clearTimeout(blockBreakTimer);
+        blockBreakTimer = null;
+        hiddenBlockModal.style.display = 'none';
+        hiddenBlockButton.classList.remove('is-breaking');
         setRollType('block');
         rollBlockDice();
     }
 
     hiddenBlockClose.addEventListener('click', rollHiddenBlockReward);
-    hiddenBlockModal.querySelector('.hidden-block').addEventListener('click', rollHiddenBlockReward);
+    hiddenBlockButton.addEventListener('click', () => {
+        if (hiddenBlockModal.style.display !== 'flex' || blockBreakTimer !== null) return;
+
+        if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+            rollHiddenBlockReward();
+            return;
+        }
+
+        hiddenBlockButton.classList.add('is-breaking');
+        blockBreakTimer = setTimeout(rollHiddenBlockReward, 420);
+    });
 
      // Preload all dice images
     const allImages = [
@@ -671,7 +688,10 @@ if (resetBtn) {
 
 function renderLastMovementRoll() {
     const badge = document.getElementById('last-movement-roll');
-    const face = moveDiceImages[lastMovementRoll?.value];
+    const value = lastMovementRoll?.value;
+    const face = Number.isInteger(value) && value >= 1 && value <= 10
+        ? `images/dice/numbers/dice_${String(value).padStart(2, '0')}.png`
+        : null;
     badge.hidden = !face;
     if (face) {
         badge.src = face;

@@ -62,7 +62,9 @@
                         <div id="main_character_img">
                             <img src="" id="character-image">
                             <div id="selected-space-container"></div>
-                            <img id="last-movement-roll" alt="" hidden>
+                            <div class="last-roll-badge">
+                                <img id="last-movement-roll" alt="" hidden>
+                            </div>
                         </div>
                     </div>
                     <div class="box">
@@ -359,7 +361,7 @@
                 <a href="#" class="button" onclick="openStatsModal()">Stats</a>       
                 <div id="stats-modal" class="modal" role="dialog" aria-modal="true" aria-labelledby="stats-title">
                     <div class="modal-content">
-                        <button type="button" class="stats-close" aria-label="Close statistics" onclick="closeStatsModal()">&times;</button>
+                        <button type="button" class="modal-close-button" aria-label="Close statistics" onclick="closeStatsModal()">&times;</button>
                         <h2 id="stats-title">Game Statistics</h2>
                         <div class="stats-total">
                             <img src="images/dice/dice_move_default.png" alt="">
@@ -462,12 +464,19 @@
                 </div>
             </div>
 <!--******************** Hidden Block Modal ********************-->
-            <div id="hiddenBlockModal" class="modal">
+            <div id="hiddenBlockModal" class="modal" role="dialog" aria-modal="true"
+                 aria-labelledby="hidden-block-title" aria-describedby="hidden-block-instructions">
                 <div class="modal-content">
-                    <span id="hiddenBlockClose" class="close-button">&times;</span>
-                    <h3>You found a hidden block!</h3>
-                    <img src="images/hidden_block_default.png" class="hidden-block">
-                    <h4>Click the block to roll for your reward!</h4>
+                    <button type="button" id="hiddenBlockClose" class="modal-close-button" aria-label="Skip animation and roll">&times;</button>
+                    <h3 id="hidden-block-title">You found a Hidden Block!</h3>
+                    <button type="button" class="hidden-block" aria-label="Break block and roll">
+                        <img src="images/hidden_block_default.png" alt="">
+                        <span class="block-fragment" aria-hidden="true"></span>
+                        <span class="block-fragment" aria-hidden="true"></span>
+                        <span class="block-fragment" aria-hidden="true"></span>
+                        <span class="block-fragment" aria-hidden="true"></span>
+                    </button>
+                    <p id="hidden-block-instructions">Tap the block to reveal your reward.</p>
                 </div>
             </div>
 <!--******************** JavaScript ********************-->

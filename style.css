@@ -181,23 +181,33 @@ body{
     anchor-name: --character-portrait;
 }
 
+.last-roll-badge:has(> img[hidden]),
 #last-movement-roll[hidden] {
     display: none;
 }
 
-#last-movement-roll {
+.last-roll-badge {
     position: absolute;
     bottom: 5%;
     width: 15%;
     box-sizing: border-box;
     aspect-ratio: 1;
-    border: clamp(1px, 0.35vw, 4px) solid white;
-    border-radius: 8%;
-    object-fit: contain;
+    border: clamp(2px, 0.6vw, 6px) solid black;
+    border-radius: 50%;
+    padding: 1.7%;
+    background: white;
+    display: grid;
+    place-items: center;
     z-index: 1;
     left: 30%;
     /* Reflect the left badge's far edge (5% inset + 15% width) across the portrait. */
     left: calc(anchor(--character-portrait left) + anchor(--character-portrait right) - 20%);
+}
+
+#last-movement-roll {
+    width: 100%;
+    height: auto;
+    object-fit: contain;
 }
 
 /*#character-name{
@@ -520,7 +530,7 @@ h3 {
     font-size: clamp(1.15rem, 5vw, 1.75rem);
 }
 
-.stats-close {
+.modal-close-button {
     position: absolute;
     top: 4px;
     right: 5px;
@@ -614,38 +624,121 @@ h3 {
     align-items: flex-start;
 }
 
-#hiddenBlockModal .modal-content{
-    background-color: #fefefe;
+#hiddenBlockModal .modal-content {
+    width: min(70%, 460px);
     margin: 10% auto;
     max-height: 55vh;
     overflow: auto;
-    padding: 20px;
-    border: 1px solid #888;
-    border-radius: 15px;
-    width: 70%;
-    max-width: 800px;
+    padding: 20px 14px 14px;
+    color: #171717;
     text-align: center;
-    font-size: 1.5rem;
 }
 
-.hidden-block{
-    height: auto;
-    width: min(25vw, 18vh);
-    margin: 1vh 0;
+#hidden-block-title {
+    margin-inline: 22px;
+    font-size: clamp(1rem, 5vw, 1.75rem);
 }
 
-#hiddenBlockModal h3,
-#hiddenBlockModal h4 {
-    font-size: clamp(1rem, 4vw, 1.5rem);
+#hidden-block-instructions {
+    font-size: clamp(0.8rem, 3vw, 1rem);
 }
 
-.close-button{
-    position: absolute;
-    right: 0;
-    top: 0; 
-    margin: 2vw;
+.hidden-block {
+    display: block;
+    position: relative;
+    isolation: isolate;
+    width: min(25vw, 18vh, 112px);
+    min-width: 44px;
+    margin: 12px auto;
+    border: 0;
+    padding: 0;
+    background: transparent;
     cursor: pointer;
-    font-size: 1rem;
+}
+
+.hidden-block img {
+    display: block;
+    width: 100%;
+}
+
+.hidden-block::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    background: radial-gradient(circle, #ffd454, transparent 70%);
+    opacity: 0;
+    pointer-events: none;
+    z-index: -1;
+}
+
+.block-fragment {
+    position: absolute;
+    inset: 0;
+    background: url('images/hidden_block_default.png') center / 100% 100% no-repeat;
+    opacity: 0;
+    pointer-events: none;
+}
+
+.block-fragment:nth-of-type(1) {
+    clip-path: polygon(0 0, 49% 0, 46% 22%, 55% 34%, 47% 49%, 25% 44%, 0 54%);
+    --fragment-x: -44%;
+    --fragment-y: -54%;
+    --fragment-spin: -32deg;
+}
+
+.block-fragment:nth-of-type(2) {
+    clip-path: polygon(49% 0, 100% 0, 100% 48%, 76% 55%, 47% 49%, 55% 34%, 46% 22%);
+    --fragment-x: 44%;
+    --fragment-y: -48%;
+    --fragment-spin: 28deg;
+}
+
+.block-fragment:nth-of-type(3) {
+    clip-path: polygon(0 54%, 25% 44%, 47% 49%, 55% 69%, 42% 83%, 50% 100%, 0 100%);
+    --fragment-x: -46%;
+    --fragment-y: 38%;
+    --fragment-spin: -29deg;
+}
+
+.block-fragment:nth-of-type(4) {
+    clip-path: polygon(47% 49%, 76% 55%, 100% 48%, 100% 100%, 50% 100%, 42% 83%, 55% 69%);
+    --fragment-x: 47%;
+    --fragment-y: 42%;
+    --fragment-spin: 36deg;
+}
+
+.hidden-block.is-breaking img {
+    animation: block-pop 420ms ease-out both;
+}
+
+.hidden-block.is-breaking .block-fragment {
+    animation: block-shatter 420ms ease-out both;
+}
+
+.hidden-block.is-breaking::before {
+    animation: block-flash 420ms ease-out both;
+}
+
+@keyframes block-pop {
+    0% { transform: scale(1); }
+    30% { transform: translateY(-10%) scale(1.1); opacity: 1; }
+    31%, 100% { opacity: 0; }
+}
+
+@keyframes block-shatter {
+    0%, 30% { opacity: 0; }
+    31% { opacity: 1; transform: translateY(-10%) scale(1.1); }
+    100% {
+        opacity: 0;
+        transform: translate(var(--fragment-x), var(--fragment-y)) rotate(var(--fragment-spin)) scale(.65);
+    }
+}
+
+@keyframes block-flash {
+    0%, 30% { opacity: 0; transform: scale(.8); }
+    48% { opacity: .85; }
+    100% { opacity: 0; transform: scale(1.65); }
 }
 
 h4{
