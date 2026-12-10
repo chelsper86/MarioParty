@@ -15,9 +15,29 @@ let gameguySpacesCount = 0;
 let battleSpacesCount = 0;
 let starSpacesCount = 0;
 let bankSpacesCount = 0;
-let booSpacesCount = 0;
 let chanceSpacesCount = 0;
+const MAX_TURNS = 10;
+const FINAL_TURNS = 5;
+const MAX_COINS = 999;
+const COIN_ICON = 'images/coin.svg';
+const RED_COIN_ICON = 'images/redCoin.svg';
 let currentTurn = 0;
+let movementPending = false;
+let activePlayers = [];
+
+const chancePlayers = {
+    mario: { name: "Mario", image: "images/mario_char_select.png" },
+    boo: { name: "Boo", image: "images/boo_char_select.png" },
+    yoshi: { name: "Yoshi", image: "images/yoshi_char_select.png" },
+    drybones: { name: "Dry Bones", image: "images/drybones_char_select.png" },
+    bobomb: { name: "Bob-omb", image: "images/bobomb_char_select.png" },
+    peach: { name: "Peach", image: "images/peach_char_select.png" },
+    rosalina: { name: "Rosalina", image: "images/rosalina_char_select.png" },
+    koopa: { name: "Koopa", image: "images/koopa_char_select.png" },
+    cattoad: { name: "Cat Toad", image: "images/cat_toad_char_select.png" },
+    toad: { name: "Toad", image: "images/toad_char_select.png" },
+    dk: { name: "DK", image: "images/dk_char_select.png" },
+};
 
 const STORAGE_KEY = 'board_game_tracker_v1';
 
@@ -43,7 +63,6 @@ function saveState() {
         battleSpacesCount,
         starSpacesCount,
         bankSpacesCount,
-        booSpacesCount,
         chanceSpacesCount,
 
         // other game state
@@ -52,6 +71,7 @@ function saveState() {
         totalMoves,
         lastMovementRoll,
         selectedAbility,
+        activePlayers,
         items: itemSlots.map(slot => slot.dataset.item),
 
         // dropdowns (guarded if elements not present yet)
@@ -82,11 +102,10 @@ function loadState() {
         battleSpacesCount = state.battleSpacesCount ?? 0;
         starSpacesCount   = state.starSpacesCount   ?? 0;
         bankSpacesCount   = state.bankSpacesCount   ?? 0;
-        booSpacesCount    = state.booSpacesCount    ?? 0;
         chanceSpacesCount = state.chanceSpacesCount ?? 0;
 
-        selectedSpace = state.selectedSpace ?? null;
-        currentTurn   = state.currentTurn   ?? 0;
+        selectedSpace = state.selectedSpace === 'boo' ? null : state.selectedSpace ?? null;
+        currentTurn = Math.min(MAX_TURNS, Number(state.turnValue ?? state.currentTurn) || 0);
         totalMoves    = state.totalMoves    ?? 0;
         lastMovementRoll = state.lastMovementRoll ?? null;
 
@@ -95,9 +114,9 @@ function loadState() {
         const starDropdown = document.getElementById('star_drop_down');
         const coinDropdown = document.getElementById('coin_drop_down');
 
-        if (turnDropdown && state.turnValue != null) turnDropdown.value = state.turnValue;
-        if (starDropdown && state.starValue != null) starDropdown.value = state.starValue;
-        if (coinDropdown && state.coinValue != null) coinDropdown.value = state.coinValue;
+        if (turnDropdown) turnDropdown.value = String(currentTurn);
+        if (starDropdown && state.starValue != null) setCounterValue(starDropdown, state.starValue);
+        if (coinDropdown && state.coinValue != null) setCounterValue(coinDropdown, state.coinValue);
 
         const savedItems = Array.isArray(state.items) ? state.items : [];
         itemSlots.forEach((slot, index) => {
@@ -106,6 +125,9 @@ function loadState() {
         });
 
         selectedAbility = Object.hasOwn(abilities, state.selectedAbility) ? state.selectedAbility : null;
+        activePlayers = Array.isArray(state.activePlayers)
+            ? [...new Set(state.activePlayers.filter(id => Object.hasOwn(chancePlayers, id)))]
+            : [];
         renderAbilitySlot();
 
         // refresh UI
@@ -122,12 +144,13 @@ function loadState() {
 function resetGameState() {
     blueSpacesCount = redSpacesCount = eventSpacesCount = luckySpacesCount = itemSpacesCount = 0;
     bowserSpacesCount = gameguySpacesCount = battleSpacesCount = starSpacesCount = 0;
-    bankSpacesCount = booSpacesCount = chanceSpacesCount = 0;
+    bankSpacesCount = chanceSpacesCount = 0;
     selectedSpace = null;
     currentTurn = 0;
     totalMoves = 0;
     lastMovementRoll = null;
     selectedAbility = null;
+    activePlayers = [];
     renderAbilitySlot();
 
     // reset UI
@@ -165,31 +188,6 @@ function clearSelectedSpaceImage() {
 }
 
 
-//This function will load all arrayed images on the page to ensure that images load seamlessly during dice rolls and item selections.
-function preloadImages(images) {
-    const preloadedImages = [];
-
-    if (Array.isArray(images)) {
-        // Handle array of image URLs
-        for (let i = 0; i < images.length; i++) {
-            const img = new Image();
-            img.src = images[i];
-            preloadedImages.push(img);
-        }
-    } else if (typeof images === 'object') {
-        // Handle object with image URLs
-        for (const key in images) {
-            if (images.hasOwnProperty(key)) {
-                const img = new Image();
-                img.src = images[key];
-                preloadedImages.push(img);
-            }
-        }
-    }
-
-    return preloadedImages;
-}
-
 let moveDiceImages = [
 "images/dice/dice_00.png",
 "images/dice/dice_01.png",
@@ -202,6 +200,10 @@ let moveDiceImages = [
 "images/dice/dice_08.png",
 "images/dice/dice_09.png",
 "images/dice/dice_10.png"];
+
+const movementBadgeImages = [null, ...moveDiceImages.slice(1).map(
+    path => path.replace('images/dice/', 'images/dice/numbers/')
+)];
 
 // Define item images for each item
 const itemImages = {
@@ -256,6 +258,13 @@ let diceLucky = [
     'Fifteen Coin',
     'Twenty Coin',
 ];
+
+const luckyCoinAmounts = {
+    'Five Coin': 5,
+    'Ten Coin': 10,
+    'Fifteen Coin': 15,
+    'Twenty Coin': 20
+};
 
 let diceLuckySpaceImages = {
     'Red Mushroom': 'images/dice/dice_lucky_mushroom_red.png',
@@ -325,10 +334,10 @@ const cursedDiceImages = [
 ];
 
 let bowserDice = [
-    { side: 'Minus 10 Coins', weight: 2 },  // 20% chance
-    { side: 'Minus 20 Coins', weight: 2 },  // 20% chance
-    { side: 'Bowser Revolution', weight: 2 },  // 20% chance
-    { side: 'Minus 1 Star', weight: 1 },  // 10% chance
+    { side: 'Minus 10 Coins', weight: 2 },
+    { side: 'Minus 20 Coins', weight: 2 },
+    { side: 'Bowser Revolution', weight: 1 },
+    { side: 'Minus 1 Star', weight: 1 },
 ];
 
 let bowserDiceImages = {
@@ -421,64 +430,65 @@ let battleDiceImages = {
     'Battle Thirty': 'images/dice/dice_battle_thirty.png',
 }
 
-preloadImages(Object.values(defaultImages));
-preloadImages(Object.values(diceLuckySpaceImages));
-preloadImages(Object.values(characterDiceImages));
-preloadImages(Object.values(diceToadShopImages));
-preloadImages(Object.values(diceBowserShopImages));
-preloadImages(Object.values(bowserDiceImages));
-preloadImages(Object.values(bowserFuryDiceImages));
-preloadImages(Object.values(blockDiceImages));
-preloadImages(Object.values(chanceDiceImages));
-preloadImages(Object.values(battleDiceImages));
-preloadImages(Object.values(miniDiceImages));
-preloadImages(Object.values(moveDiceImages));
-preloadImages(Object.values(itemImages));
-
 window.addEventListener("load", (event) => {
     const spaceOptions = document.querySelectorAll('.space-option');
     const modal = document.getElementById('spaceModal');
     const hiddenBlockModal = document.getElementById('hiddenBlockModal');
     const hiddenBlockClose = document.getElementById('hiddenBlockClose');
 
-    // Event listener for space options
     spaceOptions.forEach(option => {
-         option.addEventListener('click', (event) => {
-             // Stop event propagation to prevent calling the function multiple times
-             event.stopPropagation();
-             selectedSpace = option.getAttribute('data-space-type');
-             modal.style.display = 'none';
-             updateStats();
+        option.addEventListener('click', async event => {
+            event.stopPropagation();
+            if (modal.style.display !== 'block') return;
 
-             // Prevent hidden block modal for star space
-            if (selectedSpace === 'star') return;
+            const space = option.dataset.spaceType;
+            selectedSpace = space;
+            modal.style.display = 'none';
+            updateStats();
 
-            // When a space is selected, this triggers a 1 in 15 chance to trigger the hidden block modal
-            if (Math.random() < 1 / 15) {
-                setTimeout(() => {
-                    hiddenBlockModal.style.display = 'flex'; // Show the hidden block modal
-                }, 500); // Add slight delay for UX
+            const hasHiddenBlock = space === 'blue' && Math.random() < 1 / 8;
+            await applyLandingEffect(space);
+            if (hasHiddenBlock) {
+                await new Promise(resolve => setTimeout(resolve, 500));
+                hiddenBlockModal.style.display = 'flex';
             }
+            movementPending = false;
         });
     });
 
     const hiddenBlockButton = hiddenBlockModal.querySelector('.hidden-block');
     let blockBreakTimer = null;
 
-    function rollHiddenBlockReward() {
-        if (hiddenBlockModal.style.display !== 'flex') return;
-
-        clearTimeout(blockBreakTimer);
-        blockBreakTimer = null;
+    function finishBlockBreak() {
         hiddenBlockModal.style.display = 'none';
+        hiddenBlockModal.classList.remove('is-handing-off');
         hiddenBlockButton.classList.remove('is-breaking');
-        setRollType('block');
-        rollBlockDice();
     }
 
-    hiddenBlockClose.addEventListener('click', rollHiddenBlockReward);
+    function rollHiddenBlockReward(overlap = false) {
+        if (hiddenBlockModal.style.display !== 'flex' || abilityReveal.open) return;
+
+        const rect = hiddenBlockButton.getBoundingClientRect();
+        const origin = {
+            x: rect.left + rect.width / 2,
+            y: rect.top + rect.height * (blockBreakTimer === null ? .5 : .4),
+            width: rect.width
+        };
+        clearTimeout(blockBreakTimer);
+        blockBreakTimer = null;
+
+        if (overlap) {
+            hiddenBlockModal.classList.add('is-handing-off');
+            setTimeout(finishBlockBreak, 285);
+        } else {
+            finishBlockBreak();
+        }
+        revealHiddenBlockReward(origin);
+    }
+
+    hiddenBlockClose.addEventListener('click', () => rollHiddenBlockReward());
     hiddenBlockButton.addEventListener('click', () => {
-        if (hiddenBlockModal.style.display !== 'flex' || blockBreakTimer !== null) return;
+        if (hiddenBlockModal.style.display !== 'flex' || blockBreakTimer !== null || abilityReveal.open) return;
 
         if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
             rollHiddenBlockReward();
@@ -486,27 +496,9 @@ window.addEventListener("load", (event) => {
         }
 
         hiddenBlockButton.classList.add('is-breaking');
-        blockBreakTimer = setTimeout(rollHiddenBlockReward, 420);
+        blockBreakTimer = setTimeout(() => rollHiddenBlockReward(true), 135);
     });
 
-     // Preload all dice images
-    const allImages = [
-        ...Object.values(defaultImages),
-        ...Object.values(diceLuckySpaceImages),
-        ...Object.values(characterDiceImages),
-        ...Object.values(diceToadShopImages),
-        ...Object.values(diceBowserShopImages),
-        ...Object.values(cursedDiceImages),
-        ...Object.values(bowserDiceImages),
-        ...Object.values(bowserFuryDiceImages),
-        ...Object.values(blockDiceImages),
-        ...Object.values(miniDiceImages),
-        ...Object.values(chanceDiceImages),
-        ...Object.values(battleDiceImages),
-        ...Object.values(moveDiceImages),
-        ...Object.values(itemImages),
-    ];
-    const preloadedDiceImages = preloadImages(allImages);
 });
  
 // Function to get a random item based on weights (I am using this with the bowser and bowser fury dice so that the chances of getting the really bad stuff is not as high)
@@ -545,24 +537,37 @@ function closeStatsModal() {
     document.getElementById('stats-modal').style.display = 'none';
 }
 
-// Function to open the wheel modal
-function openWheelModal() {
-    const modal = document.getElementById('wheel-modal');
-    modal.style.display = 'block';
-}
-
-// Function to close the wheel modal
-function closeWheelModal() {
-const modal = document.getElementById('wheel-modal');
-modal.style.display = 'none';
-}
-
-
 // Function to set the default image based on the selected roll type
 function setDefaultImage() {
     const defaultImage = defaultImages[rollType];
     document.querySelector("#die-0").setAttribute("src", defaultImage);
 }
+
+const snowButton = document.getElementById('snowButton');
+const snowfall = document.querySelector('.game-snow');
+const snowfallPreferenceKey = 'board_game_snowfall';
+
+function setSnowfallEnabled(enabled) {
+    snowfall.hidden = !enabled;
+    snowButton.setAttribute('aria-pressed', String(enabled));
+    snowButton.title = enabled ? 'Turn snowfall off' : 'Turn snowfall on';
+}
+
+try {
+    setSnowfallEnabled(localStorage.getItem(snowfallPreferenceKey) !== 'off');
+} catch {
+    setSnowfallEnabled(true);
+}
+
+snowButton.addEventListener('click', () => {
+    const enabled = snowfall.hidden;
+    setSnowfallEnabled(enabled);
+    try {
+        localStorage.setItem(snowfallPreferenceKey, enabled ? 'on' : 'off');
+    } catch {
+        // The toggle still works for this page when storage is unavailable.
+    }
+});
 
 // Function to toggle mute state
 function toggleMute() {
@@ -574,9 +579,9 @@ function toggleMute() {
 
     // Change the icon based on the muted state
     if (audio.muted) {
-        muteIcon.className = "fa fa-volume-mute";
+        muteIcon.className = "fa fa-volume-mute fa-fw";
     } else {
-        muteIcon.className = "fa fa-volume-up";
+        muteIcon.className = "fa fa-volume-up fa-fw";
     }
 }
 
@@ -601,17 +606,6 @@ function shakeDice() {
             die.classList.remove("shake");
         });
     }, 1250);
-}
-
-// Function to preload images for a given dice type
-function preloadImages(images) {
-    const preloadedImages = [];
-    for (let i = 0; i < images.length; i++) {
-        const img = new Image();
-        img.src = images[i];
-        preloadedImages.push(img);
-    }
-    return preloadedImages;
 }
 
 // Function to display the modal
@@ -662,13 +656,21 @@ document.addEventListener('DOMContentLoaded', () => {
   const turnDropdown = document.getElementById('turn_drop_down');
   const starDropdown = document.getElementById('star_drop_down');
   const coinDropdown = document.getElementById('coin_drop_down');
-  if (turnDropdown) turnDropdown.addEventListener('change', saveState);
+  turnDropdown?.addEventListener('change', () => {
+    if (movementPending) {
+      turnDropdown.value = String(currentTurn);
+      return;
+    }
+    currentTurn = Number(turnDropdown.value);
+    saveState();
+  });
   if (starDropdown) starDropdown.addEventListener('change', saveState);
   if (coinDropdown) coinDropdown.addEventListener('change', saveState);
 
 const resetBtn = document.getElementById('reset-game-button');
 if (resetBtn) {
   resetBtn.addEventListener('click', () => {
+    if (movementPending) return;
     const confirmReset = window.confirm('Reset the game and clear your stats and items?');
     if (!confirmReset) return;
 
@@ -689,9 +691,7 @@ if (resetBtn) {
 function renderLastMovementRoll() {
     const badge = document.getElementById('last-movement-roll');
     const value = lastMovementRoll?.value;
-    const face = Number.isInteger(value) && value >= 1 && value <= 10
-        ? `images/dice/numbers/dice_${String(value).padStart(2, '0')}.png`
-        : null;
+    const face = Number.isInteger(value) ? movementBadgeImages[value] : null;
     badge.hidden = !face;
     if (face) {
         badge.src = face;
@@ -709,30 +709,795 @@ function recordMovementRoll(value, image) {
     document.querySelector('#die-0').src = image;
 }
 
-function rollMoveDice() {
-    // Check if the maximum number of turns (12) has been reached
-    if (currentTurn >= 12) {
+function rollMovementDice(sides, getFace) {
+    if (movementPending) return;
+    if (currentTurn >= MAX_TURNS) {
         alert('Game over!');
         return;
     }
+
+    movementPending = true;
     shakeDice();
-    setTimeout(function () {
-        let dieValue = Math.floor(Math.random() * (10-1+1))+1;
-        console.log(dieValue);
-        // Set the data-value attribute with the current roll value
-        document.querySelector("#die-0").setAttribute("data-value", dieValue);
-        recordMovementRoll(dieValue, moveDiceImages[dieValue]);
-        // Make the dice image visible
-        document.querySelector("#die-0").style.visibility = "visible";
-        // Increment the turn counter
+    setTimeout(() => {
+        const value = Math.floor(Math.random() * sides) + 1;
+        const die = document.getElementById('die-0');
+        die.dataset.value = value;
+        recordMovementRoll(value, getFace(value));
+        die.style.visibility = 'visible';
         currentTurn++;
         updateTurnDropdown();
-        saveState(); // persist turn/totalMoves
+        saveState();
     }, 1250);
-    // After 3 seconds, show the modal for selecting the space
-    setTimeout(() => {
-        showSpacesModal();
-    }, 3000);
+    setTimeout(showSpacesModal, 3000);
+}
+
+const landingDice = {
+    lucky: 'lucky',
+    item: 'toadShop',
+    bowser: 'bowser'
+};
+
+async function applyLandingEffect(space) {
+    const coinCounter = document.getElementById('coin_drop_down');
+    if (space === 'blue' || space === 'red') {
+        const amount = currentTurn > MAX_TURNS - FINAL_TURNS ? 10 : 5;
+        const earnsCoins = space === 'blue' || selectedAbility === 'color-blind';
+        await revealLandingCoins(coinCounter, earnsCoins ? amount : -amount);
+    } else if (Object.hasOwn(landingDice, space)) {
+        setRollType(landingDice[space]);
+    } else if (space === 'bank') {
+        const amount = await askBankPayout();
+        if (amount > 0) await revealLandingCoins(coinCounter, amount);
+    } else if (space === 'chance') {
+        await playChanceTime();
+    } else if (space === 'event') {
+        await playSnowballEvent();
+    }
+}
+
+const SNOWBALL_SURGE_MULTIPLIER = 2.4;
+const SNOWBALL_JUMP_MS = 560;
+
+function snowballTouchesPlayer(ball, player, radius) {
+    const centerX = ball.left + ball.width / 2;
+    const centerY = ball.top + ball.height / 2;
+    // Character portraits have transparent margins. Use an inset body box.
+    const left = player.left + player.width * .2;
+    const right = player.right - player.width * .2;
+    const top = player.top + player.height * .12;
+    const bottom = player.bottom - player.height * .14;
+    const x = Math.max(left, Math.min(centerX, right));
+    const y = Math.max(top, Math.min(centerY, bottom));
+    return (centerX - x) ** 2 + (centerY - y) ** 2 < radius ** 2;
+}
+
+async function playSnowballEvent() {
+    const dialog = document.getElementById('snowball-game');
+    if (!dialog) return;
+
+    const track = document.getElementById('snowball-track');
+    const ball = document.getElementById('snowball');
+    const player = document.getElementById('snowball-player');
+    const instructions = document.getElementById('snowball-instructions');
+    const result = document.getElementById('snowball-result');
+    const start = document.getElementById('start-snowball');
+    const practice = document.getElementById('practice-snowball');
+    const retry = document.getElementById('retry-snowball');
+    const done = document.getElementById('done-snowball');
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let jump;
+    let spin;
+    let canJump = false;
+
+    function jumpOnce() {
+        if (!canJump || (jump && jump.playState !== 'finished')) return;
+        jump?.cancel();
+        jump = player.animate([
+            { transform: 'translateY(0)', easing: 'ease-out' },
+            { transform: 'translateY(-62px)', offset: .3 },
+            { transform: 'translateY(-62px)', offset: .63, easing: 'ease-in' },
+            { transform: 'translateY(0)' }
+        ], { duration: SNOWBALL_JUMP_MS });
+    }
+
+    function onTap(event) {
+        if (event.isPrimary && event.button === 0) jumpOnce();
+    }
+
+    function onJumpClick(event) {
+        if (event.detail === 0) jumpOnce();
+    }
+
+    function preventDismiss(event) {
+        event.preventDefault();
+    }
+
+    function onJumpKey(event) {
+        if (event.code !== 'Space' || !canJump) return;
+        event.preventDefault();
+        if (!event.repeat) jumpOnce();
+    }
+
+    function chooseButton(...buttons) {
+        const visible = buttons.filter(Boolean);
+        const handlers = new AbortController();
+        for (const button of [start, practice, retry, done].filter(Boolean)) {
+            button.hidden = !visible.includes(button);
+        }
+        return new Promise(resolve => {
+            for (const button of visible) {
+                button.addEventListener('click', () => {
+                    handlers.abort();
+                    resolve(button);
+                }, { signal: handlers.signal });
+            }
+            visible[0].focus();
+        });
+    }
+
+    function showMenu() {
+        spin?.cancel();
+        instructions.textContent = 'Jump over all three snowballs. Tap anywhere on the screen or press Space to jump.';
+        result.textContent = '';
+        return chooseButton(practice, start);
+    }
+
+    async function runRound(isPractice) {
+        jump?.cancel();
+        jump = null;
+        for (const button of [start, practice, retry, done].filter(Boolean)) button.hidden = true;
+        spin?.cancel();
+        track.disabled = false;
+        track.focus({ preventScroll: true });
+        instructions.textContent = 'Tap anywhere on the screen or press Space to jump.';
+        result.textContent = 'Ready?';
+
+        const approaches = [1900, 1675, 1050];
+        const gaps = [250, 380, 520];
+        let cleared = true;
+        for (let index = 0; index < 3; index++) {
+            const [gap] = gaps.splice(Math.floor(Math.random() * gaps.length), 1);
+            // The fastest approach is last in the list and can't be chosen first.
+            const eligible = index === 0 ? approaches.length - 1 : approaches.length;
+            const [baseMs] = approaches.splice(Math.floor(Math.random() * eligible), 1);
+            await actionDelay(gap + Math.random() * 100);
+            result.textContent = `Snowball ${index + 1} of 3`;
+            if (await rollSnowball(baseMs)) {
+                cleared = false;
+                result.textContent = 'Hit!';
+                const pose = getComputedStyle(player).transform;
+                jump?.cancel();
+                spin = player.animate(reduceMotion ? [{ opacity: 1 }, { opacity: .35 }] : [
+                    { transform: pose, opacity: 1 },
+                    { transform: 'translate(-24px, -30px) rotate(-220deg)', opacity: 1, offset: .4 },
+                    { transform: 'translate(-100px, 20px) rotate(-720deg) scale(.5)', opacity: 0 }
+                ], { duration: reduceMotion ? 180 : 620, easing: 'ease-out', fill: 'forwards' });
+                await spin.finished;
+                break;
+            }
+        }
+        track.disabled = true;
+        instructions.textContent = '';
+        result.textContent = isPractice
+            ? (cleared ? 'Nice jumps! You cleared all three snowballs.' : 'The snowball hit you. Try again?')
+            : (cleared ? 'Nice jumps! Stay on your space.' : 'You were hit by the snowball. Move back to the nearest corner event space behind you.');
+    }
+
+    async function rollSnowball(baseMs) {
+        ball.hidden = false;
+        const trackWidth = track.clientWidth;
+        const impactDistance = .76 * trackWidth;
+        const diameter = ball.offsetWidth;
+        const radius = diameter / 2;
+        const totalDistance = trackWidth + diameter;
+        const slowMs = baseMs * radius / impactDistance;
+        const fastSpeed = impactDistance * SNOWBALL_SURGE_MULTIPLIER / baseMs;
+        const duration = slowMs + (totalDistance - radius) / fastSpeed;
+        const rotation = reduceMotion ? 0 : -900;
+        const motion = ball.animate([
+            { transform: 'translateX(0)' },
+            {
+                transform: `translateX(${-radius}px) rotate(${rotation * radius / totalDistance}deg)`,
+                offset: slowMs / duration
+            },
+            { transform: `translateX(${-totalDistance}px) rotate(${rotation}deg)` }
+        ], { duration, easing: 'linear', fill: 'forwards' });
+
+        let onContact;
+        const contact = new Promise(resolve => { onContact = resolve; });
+        let frame;
+        function checkContact() {
+            if (snowballTouchesPlayer(ball.getBoundingClientRect(), player.getBoundingClientRect(), radius)) {
+                onContact(true);
+                return;
+            }
+            frame = requestAnimationFrame(checkContact);
+        }
+
+        canJump = true;
+        frame = requestAnimationFrame(checkContact);
+        try {
+            return await Promise.race([contact, motion.finished.then(() => false)]);
+        } finally {
+            canJump = false;
+            cancelAnimationFrame(frame);
+            ball.hidden = true;
+            motion.cancel();
+        }
+    }
+
+    player.src = document.getElementById('character-image').getAttribute('src') || 'images/mario_main_img.png';
+    ball.hidden = true;
+    track.disabled = true;
+    dialog.addEventListener('cancel', preventDismiss);
+    dialog.addEventListener('keydown', onJumpKey);
+    dialog.addEventListener('pointerdown', onTap);
+    track.addEventListener('click', onJumpClick);
+    dialog.showModal();
+
+    try {
+        let choice = await showMenu();
+        while (choice === practice) {
+            await runRound(true);
+            choice = await chooseButton(retry, done) === retry ? practice : await showMenu();
+        }
+        await runRound(false);
+        await chooseButton(done);
+    } finally {
+        spin?.cancel();
+        track.removeEventListener('click', onJumpClick);
+        dialog.removeEventListener('pointerdown', onTap);
+        dialog.removeEventListener('keydown', onJumpKey);
+        dialog.removeEventListener('cancel', preventDismiss);
+        dialog.close();
+    }
+}
+
+function revealLandingCoins(counter, amount) {
+    const redSpaceLoss = amount < 0;
+    return revealCounterChange(counter, amount, {
+        image: redSpaceLoss ? RED_COIN_ICON : COIN_ICON,
+        name: `${redSpaceLoss ? '\u2212' : '+'}${Math.abs(amount)} Coins`,
+        revealDuration: redSpaceLoss ? 1800 : 1500,
+        coinLanding: true,
+        redSpaceLoss
+    });
+}
+
+const actionsMenu = document.getElementById('actions-menu');
+const starAction = document.getElementById('star-action');
+const starDraw = document.getElementById('draw-star-location');
+const starResult = document.getElementById('star-action-result');
+const starHint = document.getElementById('star-action-hint');
+const starTrack = document.getElementById('star-space-track');
+const starWinner = document.getElementById('star-winning-space');
+const starFlight = document.getElementById('star-flight');
+const closeStar = document.getElementById('close-star-action');
+let starAnimating = false;
+const booAction = document.getElementById('boo-action');
+const booHint = document.getElementById('boo-action-hint');
+const booStatus = document.getElementById('boo-action-status');
+const booTimeLeft = document.getElementById('boo-time-left');
+const booBoard = document.getElementById('boo-board');
+const booTarget = document.getElementById('boo-target');
+const booDecoys = Array.from(booBoard.querySelectorAll('.boo-decoy'));
+const startBoo = document.getElementById('start-boo-action');
+const practiceBoo = document.getElementById('practice-boo-action');
+const retryBoo = document.getElementById('retry-boo-practice');
+const doneBoo = document.getElementById('done-boo-practice');
+const closeBoo = document.getElementById('close-boo-action');
+const BOO_ROUND_MS = 5000;
+const BOO_GRID_SIZE = 9;
+const BOO_COIN_STEP = 5;
+const actionDelay = ms => new Promise(resolve => setTimeout(resolve, ms));
+let booBusy = false;
+let booDeadline = 0;
+let booHits = 0;
+let booPosition = -1;
+let booFeedbackTimer;
+let booAudioContext;
+
+document.getElementById('open-actions').addEventListener('click', () => {
+    if (!movementPending && !rewardRollPending && !booBusy) actionsMenu.showModal();
+});
+
+document.getElementById('open-star-action').addEventListener('click', () => {
+    actionsMenu.close();
+    starAction.classList.remove('has-fullscreen-rays');
+    starDraw.disabled = false;
+    starDraw.style.visibility = '';
+    starHint.textContent = 'Tap the star to reveal its next blue space.';
+    starTrack.hidden = true;
+    starWinner.hidden = true;
+    starFlight.hidden = true;
+    starResult.textContent = '';
+    closeStar.disabled = false;
+    starAction.showModal();
+    starDraw.focus();
+});
+
+starAction.addEventListener('cancel', event => {
+    if (starAnimating) event.preventDefault();
+});
+
+starDraw.addEventListener('click', async () => {
+    if (starDraw.disabled) return;
+    starAnimating = true;
+    starDraw.disabled = true;
+    closeStar.disabled = true;
+
+    const nextSpace = 1 + Math.floor(Math.random() * 52);
+    const firstSpace = Math.min(48, Math.max(1, nextSpace - 2));
+    const tiles = Array.from({ length: 5 }, () => document.createElement('span'));
+    const landingTile = tiles[nextSpace - firstSpace];
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    try {
+        starHint.textContent = 'Choosing the next blue space…';
+        starTrack.replaceChildren(...tiles);
+        starTrack.hidden = false;
+        const start = starDraw.querySelector('img').getBoundingClientRect();
+        const landing = landingTile.getBoundingClientRect();
+        starDraw.style.visibility = 'hidden';
+
+        if (!reducedMotion) {
+            starTrack.animate([{ opacity: 0 }, { opacity: 0, offset: .24 }, { opacity: 1 }], 700);
+            starFlight.style.left = `${start.left}px`;
+            starFlight.style.top = `${start.top}px`;
+            starFlight.style.width = `${start.width}px`;
+            starFlight.hidden = false;
+            const dx = landing.left + landing.width / 2 - start.left - start.width / 2;
+            const dy = landing.top + landing.height / 2 - start.top - start.height / 2;
+            const arc = Array.from({ length: 13 }, (_, index) => {
+                const progress = index / 12;
+                const lift = Math.min(70, start.top * .4) * 4 * progress * (1 - progress);
+                const scale = 1 - .62 * progress;
+                return { transform: `translate(${dx * progress}px, ${dy * progress - lift}px) rotate(${720 * progress}deg) scale(${scale})` };
+            });
+            await starFlight.animate(arc, { duration: 1050, easing: 'ease-in-out', fill: 'forwards' }).finished;
+            landingTile.textContent = nextSpace;
+            landingTile.classList.add('is-star-landing');
+            await actionDelay(240);
+            starFlight.getAnimations().forEach(animation => animation.cancel());
+        }
+
+        starFlight.hidden = true;
+        starTrack.hidden = true;
+        starWinner.textContent = nextSpace;
+        starWinner.hidden = false;
+        const winner = starWinner.getBoundingClientRect();
+        starAction.style.setProperty('--ray-origin-y', `${(winner.top + winner.height / 2) / window.innerHeight * 100}%`);
+        starAction.classList.add('has-fullscreen-rays');
+        if (!reducedMotion) {
+            const x = landing.left + landing.width / 2 - winner.left - winner.width / 2;
+            const y = landing.top + landing.height / 2 - winner.top - winner.height / 2;
+            starWinner.animate([
+                { transform: `translate(${x}px, ${y}px) scale(${landing.width / winner.width})` },
+                { transform: 'translate(0, 0) scale(1)' }
+            ], { duration: 520, easing: 'cubic-bezier(.2,.75,.25,1)' });
+        }
+        starHint.textContent = 'Next star location';
+        starResult.textContent = `Blue space #${nextSpace}`;
+    } finally {
+        starFlight.hidden = true;
+        starAnimating = false;
+        closeStar.disabled = false;
+        closeStar.focus();
+    }
+});
+
+for (const decoy of booDecoys) {
+    const image = decoy.querySelector('img');
+    image.addEventListener('error', () => {
+        decoy.classList.add('uses-tinted-portrait');
+        image.src = chancePlayers.boo.image;
+    }, { once: true });
+    image.src = 'images/boo_char_select_red.png';
+}
+
+function resetBooMenu() {
+    const immune = selectedAbility === 'ghost-whisperer';
+    booHint.hidden = immune;
+    booStatus.textContent = immune ? 'Ghost Whisperer protects you. Boo takes no coins.' : '';
+    booBoard.hidden = true;
+    booTimeLeft.hidden = true;
+    startBoo.hidden = immune;
+    if (practiceBoo) practiceBoo.hidden = false;
+    if (retryBoo) retryBoo.hidden = true;
+    if (doneBoo) doneBoo.hidden = true;
+    closeBoo.hidden = false;
+    closeBoo.textContent = immune ? 'Done' : 'Cancel';
+}
+
+document.getElementById('open-boo-action').addEventListener('click', () => {
+    actionsMenu.close();
+    resetBooMenu();
+    booAction.showModal();
+});
+
+booAction.addEventListener('cancel', event => {
+    if (booBusy || (doneBoo && !doneBoo.hidden)) event.preventDefault();
+});
+
+function placeBoos() {
+    const realChoices = Array.from({ length: BOO_GRID_SIZE }, (_, i) => i)
+        .filter(cell => cell !== booPosition);
+    booPosition = realChoices[Math.floor(Math.random() * realChoices.length)];
+    const decoyCells = Array.from({ length: BOO_GRID_SIZE }, (_, i) => i)
+        .filter(cell => cell !== booPosition);
+    const decoyCount = 1 + Math.floor(Math.random() * booDecoys.length);
+
+    positionBoo(booTarget, booPosition);
+    booDecoys.forEach((decoy, index) => {
+        decoy.hidden = index >= decoyCount;
+        if (decoy.hidden) {
+            if (document.activeElement === decoy) booTarget.focus({ preventScroll: true });
+            return;
+        }
+
+        const pick = Math.floor(Math.random() * decoyCells.length);
+        const [cell] = decoyCells.splice(pick, 1);
+        positionBoo(decoy, cell);
+    });
+}
+
+function positionBoo(target, cell) {
+    target.style.gridRow = 1 + Math.floor(cell / 3);
+    target.style.gridColumn = 1 + cell % 3;
+}
+
+function booCoinCharge(hits) {
+    if (hits >= 14) return 15;
+    if (hits >= 7) return 20;
+    return 25;
+}
+
+function playBooTapSound(correct) {
+    if (document.getElementById('diceAudio').muted) return;
+    const AudioContext = window.AudioContext || window.webkitAudioContext;
+    if (!AudioContext) return;
+
+    booAudioContext ??= new AudioContext();
+    const context = booAudioContext;
+    const play = () => {
+        if (!booDeadline || document.getElementById('diceAudio').muted) return;
+        const start = context.currentTime;
+        const tone = context.createOscillator();
+        const volume = context.createGain();
+        tone.type = correct ? 'sine' : 'triangle';
+        tone.frequency.setValueAtTime(correct ? 520 : 340, start);
+        tone.frequency.exponentialRampToValueAtTime(correct ? 780 : 205, start + (correct ? .055 : .065));
+        volume.gain.setValueAtTime(.001, start);
+        volume.gain.exponentialRampToValueAtTime(correct ? .11 : .25, start + .008);
+        volume.gain.exponentialRampToValueAtTime(.001, start + (correct ? .065 : .08));
+        tone.connect(volume);
+        volume.connect(context.destination);
+        tone.start(start);
+        tone.stop(start + (correct ? .07 : .085));
+    };
+
+    if (context.state === 'running') play();
+    else context.resume().then(play).catch(() => {});
+}
+
+function registerBooTap(correct) {
+    if (!booDeadline || performance.now() >= booDeadline) return;
+    if (correct) booHits++;
+    booAction.dataset.feedback = correct ? 'hit' : 'decoy';
+    playBooTapSound(correct);
+    clearTimeout(booFeedbackTimer);
+    booFeedbackTimer = setTimeout(() => delete booAction.dataset.feedback, 180);
+    placeBoos();
+}
+
+for (const target of [booTarget, ...booDecoys]) {
+    target.addEventListener('click', () => registerBooTap(target === booTarget));
+    target.addEventListener('keydown', event => {
+        if (event.repeat && (event.key === 'Enter' || event.key === ' ')) event.preventDefault();
+    });
+}
+
+async function playBooRound(practice) {
+    if (booBusy || !booAction.open || (!practice && startBoo.hidden)) return;
+    booBusy = true;
+    if (practiceBoo) practiceBoo.hidden = true;
+    if (retryBoo) retryBoo.hidden = true;
+    if (doneBoo) doneBoo.hidden = true;
+    if (practice) booHint.hidden = false;
+    startBoo.hidden = true;
+    closeBoo.hidden = true;
+    try {
+        booHits = 0;
+        booPosition = -1;
+        placeBoos();
+        const targets = [booTarget, ...booDecoys];
+        targets.forEach(target => { target.disabled = true; });
+        booTimeLeft.textContent = '5 s left';
+        booTimeLeft.hidden = false;
+        booBoard.hidden = false;
+
+        for (const beat of ['5', '4', '3', '2', '1']) {
+            booStatus.textContent = beat;
+            await actionDelay(1000);
+        }
+
+        booStatus.textContent = 'Go!';
+        booDeadline = performance.now() + BOO_ROUND_MS;
+        targets.forEach(target => { target.disabled = false; });
+        booTarget.focus({ preventScroll: true });
+        const timer = setInterval(() => {
+            booTimeLeft.textContent = `${Math.max(0, Math.ceil((booDeadline - performance.now()) / 1000))} s left`;
+        }, 100);
+
+        await actionDelay(BOO_ROUND_MS);
+        booDeadline = 0;
+        clearInterval(timer);
+        clearTimeout(booFeedbackTimer);
+        delete booAction.dataset.feedback;
+
+        const requestedLoss = booCoinCharge(booHits);
+        if (practice) {
+            const feedback = { 25: 'Not great!', 20: 'Not bad!', 15: 'Great job!' };
+            booTimeLeft.hidden = true;
+            booBoard.hidden = true;
+            booStatus.textContent = `${feedback[requestedLoss]} Boo would take ${requestedLoss} coins.`;
+            booHint.hidden = true;
+            if (retryBoo && doneBoo) {
+                retryBoo.hidden = false;
+                doneBoo.hidden = false;
+                retryBoo.focus();
+            } else {
+                await actionDelay(2000);
+                resetBooMenu();
+                practiceBoo?.focus();
+            }
+            return;
+        }
+
+        booAction.close();
+        const counter = document.getElementById('coin_drop_down');
+        const balance = Number(counter.value);
+        const available = Math.floor(balance / BOO_COIN_STEP) * BOO_COIN_STEP;
+        const loss = Math.min(requestedLoss, available);
+        const reveal = {
+            image: RED_COIN_ICON,
+            name: balance >= requestedLoss
+                ? `Boo steals ${requestedLoss} coins`
+                : `Boo wants ${requestedLoss} coins. Takes ${loss}.`,
+            revealDuration: 1800,
+            coinLanding: true,
+            redSpaceLoss: true
+        };
+        if (loss > 0) await revealCounterChange(counter, -loss, reveal);
+        else await showRewardReveal(reveal);
+    } finally {
+        booBusy = false;
+        if (!practice) document.getElementById('open-actions').focus();
+    }
+}
+
+practiceBoo?.addEventListener('click', () => playBooRound(true));
+retryBoo?.addEventListener('click', () => playBooRound(true));
+doneBoo?.addEventListener('click', () => {
+    resetBooMenu();
+    practiceBoo?.focus();
+});
+startBoo.addEventListener('click', () => playBooRound(false));
+
+const playerPicker = document.getElementById('active-players');
+const playerOptions = document.getElementById('active-player-options');
+const playerForm = playerPicker.querySelector('form');
+const playerConfirm = playerForm.querySelector('button');
+
+playerPicker.addEventListener('cancel', event => event.preventDefault());
+
+function selectActivePlayers() {
+    const selected = new Set(activePlayers);
+    const pageCharacter = new URLSearchParams(location.search).get('character');
+    if (!selected.size && Object.hasOwn(chancePlayers, pageCharacter)) selected.add(pageCharacter);
+
+    playerOptions.replaceChildren();
+    for (const [id, player] of Object.entries(chancePlayers)) {
+        const button = document.createElement('button');
+        const portrait = document.createElement('img');
+        button.type = 'button';
+        portrait.src = player.image;
+        portrait.alt = '';
+        button.append(portrait, player.name);
+        button.setAttribute('aria-pressed', String(selected.has(id)));
+        button.addEventListener('click', () => {
+            if (selected.has(id)) selected.delete(id);
+            else selected.add(id);
+            button.setAttribute('aria-pressed', String(selected.has(id)));
+            playerConfirm.disabled = selected.size < 2;
+        });
+        playerOptions.append(button);
+    }
+
+    playerConfirm.disabled = selected.size < 2;
+    playerPicker.showModal();
+    return new Promise(resolve => {
+        playerForm.addEventListener('submit', event => {
+            event.preventDefault();
+            activePlayers = [...selected];
+            saveState();
+            playerPicker.close();
+            resolve();
+        }, { once: true });
+    });
+}
+
+const chanceGiftNames = {
+    'Chance Ten': '10 coins',
+    'Chance Twenty': '20 coins',
+    'Chance Thirty': '30 coins',
+    'Chance All Coins': 'all their coins',
+    'Chance One Star': '1 star',
+    'Chance Two Star': '2 stars',
+    'Chance All Stars': 'all their stars'
+};
+const chanceDialog = document.getElementById('chance-time');
+const chanceStatus = document.getElementById('chance-time-status');
+const chanceDone = document.getElementById('chance-time-done');
+const chanceReels = Array.from(chanceDialog.querySelectorAll('.chance-reel'));
+
+chanceDialog.addEventListener('cancel', event => event.preventDefault());
+
+function spinChanceReel(reel, entries) {
+    const button = reel.querySelector('button');
+    const image = button.querySelector('img');
+    const result = reel.querySelector('.chance-reel-result');
+    const order = [...entries];
+    for (let index = order.length - 1; index > 0; index--) {
+        const swap = Math.floor(Math.random() * (index + 1));
+        [order[index], order[swap]] = [order[swap], order[index]];
+    }
+
+    let face = 0;
+    button.disabled = false;
+    image.hidden = false;
+    image.src = order[face].image;
+    chanceStatus.textContent = `Tap to stop the ${reel.dataset.role} reel.`;
+    button.focus({ preventScroll: true });
+
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let timer;
+    function showNextFace() {
+        timer = setTimeout(() => {
+            if (reel.dataset.role === 'gift') {
+                // Sample every other face uniformly without repeating the current gift.
+                const next = Math.floor(Math.random() * (order.length - 1));
+                face = next >= face ? next + 1 : next;
+            } else {
+                face = (face + 1) % order.length;
+            }
+            image.src = order[face].image;
+            showNextFace();
+        }, order[face].displayMs ?? 90);
+    }
+    if (!reducedMotion && order.length > 1) showNextFace();
+
+    return new Promise(resolve => {
+        button.addEventListener('click', () => {
+            clearTimeout(timer);
+            const entry = order[face];
+            button.disabled = true;
+            reel.classList.add('is-locked');
+            result.textContent = entry.name;
+            resolve(entry);
+        }, { once: true });
+    });
+}
+
+async function playChanceTime() {
+    if (activePlayers.length < 2) await selectActivePlayers();
+    const players = activePlayers.map(id => chancePlayers[id]);
+    const gifts = chanceDice.map(id => ({
+        name: chanceGiftNames[id],
+        image: chanceDiceImages[id],
+        displayMs: id === 'Chance All Stars' ? 20 : 75
+    }));
+
+    for (const reel of chanceReels) {
+        reel.classList.remove('is-locked');
+        reel.querySelector('img').hidden = true;
+        reel.querySelector('button').disabled = true;
+        reel.querySelector('.chance-reel-result').textContent = '';
+    }
+    chanceDone.hidden = true;
+    chanceDialog.showModal();
+
+    const giver = await spinChanceReel(chanceReels[0], players);
+    const gift = await spinChanceReel(chanceReels[1], gifts);
+    const receiver = await spinChanceReel(chanceReels[2], players.filter(player => player !== giver));
+
+    chanceStatus.textContent = `${giver.name} gives ${receiver.name} ${gift.name}. Make the transfer manually.`;
+    chanceDone.hidden = false;
+    chanceDone.focus({ preventScroll: true });
+
+    await new Promise(resolve => {
+        chanceDone.addEventListener('click', () => {
+            chanceDialog.close();
+            resolve();
+        }, { once: true });
+    });
+}
+
+const BANK_COIN_STEP = 5;
+const LAST_BANK_ROW = Math.floor(MAX_COINS / BANK_COIN_STEP);
+const bankPayout = document.getElementById('bank-payout');
+const bankWheel = document.getElementById('bank-coin-wheel');
+let selectedBankRow = 0;
+
+function centeredBankRow() {
+    const rowHeight = bankWheel.firstElementChild.getBoundingClientRect().height;
+    return Math.max(0, Math.min(LAST_BANK_ROW, Math.round(bankWheel.scrollTop / rowHeight)));
+}
+
+function updateBankSelection(row) {
+    bankWheel.children[selectedBankRow].setAttribute('aria-selected', 'false');
+    const option = bankWheel.children[row];
+    option.setAttribute('aria-selected', 'true');
+    bankWheel.setAttribute('aria-activedescendant', option.id);
+    selectedBankRow = row;
+}
+
+function scrollBankWheelTo(row) {
+    const rowHeight = bankWheel.firstElementChild.getBoundingClientRect().height;
+    bankWheel.scrollTop = row * rowHeight;
+    updateBankSelection(row);
+}
+
+bankPayout.addEventListener('cancel', event => event.preventDefault());
+bankWheel.addEventListener('scroll', () => {
+    if (bankPayout.open) updateBankSelection(centeredBankRow());
+}, { passive: true });
+bankWheel.addEventListener('click', event => {
+    const option = event.target.closest('[role="option"]');
+    if (option) scrollBankWheelTo(Number(option.textContent) / BANK_COIN_STEP);
+});
+bankWheel.addEventListener('keydown', event => {
+    const offsets = { ArrowUp: -1, ArrowDown: 1, PageUp: -10, PageDown: 10 };
+    let row;
+    if (event.key === 'Home') row = 0;
+    else if (event.key === 'End') row = LAST_BANK_ROW;
+    else if (Object.hasOwn(offsets, event.key)) {
+        row = Math.max(0, Math.min(LAST_BANK_ROW, centeredBankRow() + offsets[event.key]));
+    } else return;
+
+    event.preventDefault();
+    scrollBankWheelTo(row);
+});
+
+function askBankPayout() {
+    if (!bankWheel.childElementCount) {
+        const options = document.createDocumentFragment();
+        for (let row = 0; row <= LAST_BANK_ROW; row++) {
+            const amount = row * BANK_COIN_STEP;
+            const option = document.createElement('div');
+            option.id = `bank-amount-${amount}`;
+            option.setAttribute('role', 'option');
+            option.setAttribute('aria-selected', 'false');
+            option.textContent = amount;
+            options.append(option);
+        }
+        bankWheel.append(options);
+    }
+
+    bankPayout.showModal();
+    scrollBankWheelTo(0);
+    return new Promise(resolve => {
+        bankPayout.querySelector('form').addEventListener('submit', event => {
+            event.preventDefault();
+            const amount = centeredBankRow() * BANK_COIN_STEP;
+            bankPayout.close();
+            resolve(amount);
+        }, { once: true });
+    });
+}
+
+function rollMoveDice() {
+    rollMovementDice(10, value => moveDiceImages[value]);
 }
 
 function updateStats() {
@@ -751,7 +1516,6 @@ function updateStats() {
         case 'battle': battleSpacesCount ++; break;
         case 'star': starSpacesCount ++; break;
         case 'bank': bankSpacesCount ++; break;
-        case 'boo': booSpacesCount ++; break;
         case 'chance': chanceSpacesCount ++; break;            
     }
 
@@ -771,10 +1535,9 @@ function updateStats() {
 const spaceImages = [
     'blue', 'red', 'event', 'lucky', 'item',
     'bowser', 'gameguy', 'battle', 'star',
-    'bank', 'boo', 'chance'
+    'bank', 'chance'
 ].map(type => `images/spaces/spaces_${type}.png`);
 
-preloadImages(spaceImages);
 
 function updateStatsOnPage() {
     // Update the statistics on the stats page
@@ -788,7 +1551,6 @@ function updateStatsOnPage() {
     const battleSpacesElement = document.getElementById('battle-spaces-count');
     const starSpacesElement = document.getElementById('star-spaces-count');
     const bankSpacesElement = document.getElementById('bank-spaces-count');
-    const booSpacesElement = document.getElementById('boo-spaces-count');
     const chanceSpacesElement = document.getElementById('chance-spaces-count');
 
     blueSpacesElement.textContent = blueSpacesCount;
@@ -801,7 +1563,6 @@ function updateStatsOnPage() {
     battleSpacesElement.textContent = battleSpacesCount;
     starSpacesElement.textContent = starSpacesCount;
     bankSpacesElement.textContent = bankSpacesCount;
-    booSpacesElement.textContent = booSpacesCount;
     chanceSpacesElement.textContent = chanceSpacesCount;
 }
 
@@ -824,90 +1585,133 @@ function rollCharacter() {
 }
 
 function rollLuckySpace() {
+    rollItemOrCoinDice(diceLucky, diceLuckySpaceImages, luckyCoinAmounts);
+}
+
+function rollItemOrCoinDice(outcomes, images, coinAmounts = {}) {
+    if (rewardRollPending || abilityReveal.open || diceEvent.open) return;
+
+    rewardRollPending = true;
     shakeDice();
-    setTimeout(function () {
-        let randomIndex = Math.floor(Math.random() * diceLucky.length);
-        let selectedLucky = diceLucky[randomIndex];
-        console.log(selectedLucky);
-        // Set the item image source
-        document.querySelector("#die-0").setAttribute("src", diceLuckySpaceImages[selectedLucky]);
-        // Make the dice image visible
-        document.querySelector("#die-0").style.visibility = "visible";
+    setTimeout(async () => {
+        try {
+            const result = outcomes[Math.floor(Math.random() * outcomes.length)];
+            const image = images[result];
+            const die = document.getElementById('die-0');
+            die.src = image;
+            die.style.visibility = 'visible';
+
+            const amount = coinAmounts[result];
+            if (amount !== undefined) {
+                await revealCounterChange(document.getElementById('coin_drop_down'), amount, {
+                    image,
+                    name: `+${amount} Coins`
+                });
+                return;
+            }
+
+            // The Bowser Shop face uses a different name for the inventory item.
+            const item = result === 'Cursed Mushroom' ? 'Poison Mushroom' : result;
+            await revealItemReward(item, { image, name: result });
+        } finally {
+            rewardRollPending = false;
+        }
     }, 1250);
 }
 
 function rollToadShopDice() {
-    shakeDice();
-    setTimeout(function () {
-        let randomIndex = Math.floor(Math.random() * toadShopDice.length);
-        let selectedToadShop = toadShopDice[randomIndex];
-        console.log(selectedToadShop);
-        // Set the item image source
-        document.querySelector("#die-0").setAttribute("src", diceToadShopImages[selectedToadShop]);
-        // Make the dice image visible
-        document.querySelector("#die-0").style.visibility = "visible";
-    }, 1250);
+    rollItemOrCoinDice(toadShopDice, diceToadShopImages);
 }
 
 function rollBowserShopDice() {
-    shakeDice();
-    setTimeout(function () {
-        let randomIndex = Math.floor(Math.random() * bowserShopDice.length);
-        let selectedBowserShop = bowserShopDice[randomIndex];
-        console.log(selectedBowserShop);
-        // Set the item image source
-        document.querySelector("#die-0").setAttribute("src", diceBowserShopImages[selectedBowserShop]);
-        // Make the dice image visible
-        document.querySelector("#die-0").style.visibility = "visible";
-    }, 1250);
+    rollItemOrCoinDice(bowserShopDice, diceBowserShopImages);
 }
 
 function rollCursedDice() {
-    // Check if the maximum number of turns (12) has been reached
-    if (currentTurn >= 12) {
-        alert('Game over!');
-        return;
+    rollMovementDice(3, value => cursedDiceImages[value - 1]);
+}
+
+const bowserCounterChanges = {
+    'Minus 10 Coins': ['coin_drop_down', -10],
+    'Minus 20 Coins': ['coin_drop_down', -20],
+    'Minus 50 Coins': ['coin_drop_down', -50],
+    'Minus 75 Coins': ['coin_drop_down', -75],
+    'Minus 100 Coins': ['coin_drop_down', -100],
+    'Plus 500 Coins': ['coin_drop_down', 500],
+    'Minus 1 Star': ['star_drop_down', -1],
+    'Minus 2 Star': ['star_drop_down', -2],
+    'Minus 3 Star': ['star_drop_down', -3]
+};
+
+const bowserEvents = {
+    'Minus All Coins': {
+        name: 'Bowser Anarchy',
+        description: 'All players lose all of their coins.'
+    },
+    'Bowser Revolution': {
+        name: 'Bowser Revolution',
+        description: 'All players pool their coins. Bowser will re-distribute them evenly.'
     }
+};
+
+const diceEvent = document.getElementById('dice-event');
+let rewardRollPending = false;
+
+diceEvent.addEventListener('click', event => {
+    if (event.target === diceEvent) {
+        const { left, right, top, bottom } = diceEvent.getBoundingClientRect();
+        if (event.clientX < left || event.clientX > right ||
+            event.clientY < top || event.clientY > bottom) return;
+    }
+    diceEvent.close();
+});
+diceEvent.addEventListener('cancel', event => event.preventDefault());
+
+function showDiceEvent(image, { name, description }) {
+    document.getElementById('dice-event-image').src = image;
+    document.getElementById('dice-event-title').textContent = name;
+    document.getElementById('dice-event-description').textContent = description;
+    diceEvent.showModal();
+}
+
+function rollBowserOutcome(outcomes, images) {
+    if (rewardRollPending || abilityReveal.open || diceEvent.open) return;
+
+    rewardRollPending = true;
     shakeDice();
-    setTimeout(function () {
-        let dieValue = Math.floor(Math.random() * 3) + 1;
-        console.log(dieValue);
-        recordMovementRoll(dieValue, cursedDiceImages[dieValue - 1]);
-        // Make the dice image visible
-        document.querySelector("#die-0").style.visibility = "visible";
-        // Increment the turn counter
-        currentTurn++;
-        updateTurnDropdown();
-        saveState(); // persist turn/totalMoves
+    setTimeout(async () => {
+        try {
+            const result = getRandomItemWithWeightedProbability(outcomes);
+            const image = images[result];
+            const die = document.getElementById('die-0');
+            die.src = image;
+            die.style.visibility = 'visible';
+
+            const event = bowserEvents[result];
+            if (event) {
+                showDiceEvent(image, event);
+                return;
+            }
+
+            const [counterId, amount] = bowserCounterChanges[result];
+            const counter = document.getElementById(counterId);
+            const unit = counterId === 'coin_drop_down' ? 'Coins' : amount === -1 ? 'Star' : 'Stars';
+            await revealCounterChange(counter, amount, {
+                image,
+                name: `${amount > 0 ? '+' : '-'}${Math.abs(amount)} ${unit}`
+            });
+        } finally {
+            rewardRollPending = false;
+        }
     }, 1250);
-    // After 3 seconds, show the modal for selecting the space
-    setTimeout(() => {
-        showSpacesModal();
-    }, 3000);
 }
 
 function rollBowserDice() {
-    shakeDice();
-    setTimeout(function () {
-        let selectedBowser = getRandomItemWithWeightedProbability(bowserDice);
-        console.log(selectedBowser);
-        // Set the Bowser dice image source
-        document.querySelector("#die-0").setAttribute("src", bowserDiceImages[selectedBowser]);
-        // Make the dice image visible
-        document.querySelector("#die-0").style.visibility = "visible";
-    }, 1250);
+    rollBowserOutcome(bowserDice, bowserDiceImages);
 }
 
 function rollBowserFuryDice() {
-    shakeDice();
-    setTimeout(function () {
-        let selectedFury = getRandomItemWithWeightedProbability(bowserFuryDice);
-        console.log(selectedFury);
-        // Set the Bowser Fury dice image source
-        document.querySelector("#die-0").setAttribute("src", bowserFuryDiceImages[selectedFury]);
-        // Make the dice image visible
-        document.querySelector("#die-0").style.visibility = "visible";
-    }, 1250);
+    rollBowserOutcome(bowserFuryDice, bowserFuryDiceImages);
 }
 
 function rollBlockDice() {
@@ -923,27 +1727,7 @@ function rollBlockDice() {
 }
 
 function rollMiniDice() {
-    // Check if the maximum number of turns (12) has been reached
-    if (currentTurn >= 12) {
-        alert('Game over!');
-        return;
-    }
-    shakeDice();
-    setTimeout(function () {
-        let dieValue = Math.floor(Math.random() * 6) + 1;
-        console.log(dieValue);
-        recordMovementRoll(dieValue, miniDiceImages[dieValue - 1]);
-        // Make the dice image visible
-        document.querySelector("#die-0").style.visibility = "visible";
-        // Increment the turn counter
-        currentTurn++;
-        updateTurnDropdown();
-        saveState(); // persist turn/totalMoves
-    }, 1250);
-    // After 3 seconds, show the modal for selecting the space
-    setTimeout(() => {
-        showSpacesModal();
-    }, 3000);
+    rollMovementDice(6, value => miniDiceImages[value - 1]);
 }
 
 function rollBattleDice() {
@@ -1011,7 +1795,7 @@ const abilities = {
     },
     'participation-trophy': {
         name: 'Participation Trophy',
-        description: 'Gain 5 coins after every minigame, even if you win. In a coin-based minigame, keep the coins you earn during the minigame instead.'
+        description: 'Earn exactly 5 coins per minigame, win or lose. In coin-based minigames, keep what you collect instead.'
     },
     'reversal': {
         name: 'Reversal',
@@ -1024,20 +1808,228 @@ const abilities = {
 };
 
 const abilitySlot = document.getElementById('ability-slot');
-const abilityPicker = document.getElementById('ability-picker');
-const abilityOptions = document.getElementById('ability-options');
+const abilityReveal = document.getElementById('ability-reveal');
+const abilityRevealImage = document.getElementById('ability-reveal-image');
+const abilityRevealName = document.getElementById('ability-reveal-name');
 const abilityDetails = document.getElementById('ability-details');
 
 function renderAbilitySlot() {
     const image = abilitySlot.querySelector('img');
     const ability = abilities[selectedAbility];
     image.src = `images/abilities/${selectedAbility ?? 'ability-default'}.png`;
-    abilitySlot.setAttribute('aria-label', ability ? `Ability: ${ability.name}` : 'Choose Ability');
+    abilitySlot.setAttribute('aria-label', ability ? `Ability: ${ability.name}` : 'Roll a random ability');
+}
+
+// Start loading game artwork as soon as the asset tables are available.
+const gameImageSources = new Set([
+    COIN_ICON,
+    RED_COIN_ICON,
+    ...Object.values(defaultImages),
+    ...moveDiceImages,
+    ...cursedDiceImages,
+    ...miniDiceImages,
+    ...Object.values(diceLuckySpaceImages),
+    ...Object.values(characterDiceImages),
+    ...Object.values(diceToadShopImages),
+    ...Object.values(diceBowserShopImages),
+    ...Object.values(bowserDiceImages),
+    ...Object.values(bowserFuryDiceImages),
+    ...Object.values(blockDiceImages),
+    ...Object.values(chanceDiceImages),
+    ...Object.values(chancePlayers).map(player => player.image),
+    ...Object.values(battleDiceImages),
+    ...Object.values(itemImages),
+    ...spaceImages,
+    ...movementBadgeImages.slice(1),
+    ...Object.keys(abilities).map(id => `images/abilities/${id}.png`),
+    'images/abilities/ability-default.png',
+    'images/hidden_block_default.png',
+    'images/transparent_drop_down_arrow.png',
+]);
+
+// Keep the image objects alive so later interactions can reuse the warmed assets.
+const preloadedGameImages = Array.from(gameImageSources, source => {
+    const image = new Image();
+    image.src = source;
+    return image;
+});
+
+abilityReveal.addEventListener('cancel', event => event.preventDefault());
+
+function setCounterValue(counter, value) {
+    const label = String(value);
+    if (![...counter.options].some(option => option.value === label)) {
+        counter.add(new Option(label, label));
+    }
+    counter.value = label;
+}
+
+function updateCounterBy(counter, amount) {
+    const max = counter.id === 'coin_drop_down' ? MAX_COINS : Infinity;
+    setCounterValue(counter, Math.min(max, Math.max(0, Number(counter.value) + amount)));
+    saveState();
+}
+
+async function revealCounterChange(counter, amount, reveal) {
+    await showRewardReveal({ ...reveal, destination: counter });
+
+    updateCounterBy(counter, amount);
+
+    if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        counter.animate([
+            { backgroundColor: 'transparent' },
+            reveal.redSpaceLoss ? { backgroundColor: '#b42332', color: '#fff', offset: .25 }
+                : { backgroundColor: amount < 0 ? '#ff918b' : '#ffd454', offset: .35 },
+            { backgroundColor: 'transparent' }
+        ], { duration: 640, easing: 'ease-out' });
+    }
+}
+
+async function revealHiddenBlockReward(origin) {
+    if (abilityReveal.open) return;
+
+    const reward = getRandomItemWithWeightedProbability(blockDice);
+    const isStar = reward === 'Star';
+    const isCoins = reward === 'Twenty Coins';
+    const counter = isStar || isCoins
+        ? document.getElementById(isStar ? 'star_drop_down' : 'coin_drop_down')
+        : null;
+    if (counter) {
+        await revealCounterChange(counter, isStar ? 1 : 20, {
+            image: blockDiceImages[reward],
+            name: isStar ? '+1 Star' : '+20 Coins',
+            origin
+        });
+        return;
+    }
+
+    await revealItemReward(reward, { image: blockDiceImages[reward], name: reward, origin });
+}
+
+async function revealItemReward(item, reveal) {
+    let slot = itemSlots.find(itemSlot => itemSlot.dataset.item === 'Item');
+
+    await showRewardReveal({
+        ...reveal,
+        destination: slot?.querySelector('img'),
+        chooseDestination: slot ? null : async () => {
+            slot = await chooseItemToReplace();
+            return slot?.querySelector('img');
+        }
+    });
+
+    if (slot) {
+        setSlotItem(slot, item);
+        saveState();
+    }
+}
+
+async function revealRandomAbility() {
+    if (abilityReveal.open) return;
+
+    const choices = Object.keys(abilities).filter(id => id !== selectedAbility);
+    selectedAbility = choices[Math.floor(Math.random() * choices.length)];
+    saveState();
+
+    try {
+        await showRewardReveal({
+            image: `images/abilities/${selectedAbility}.png`,
+            name: abilities[selectedAbility].name,
+            destination: abilitySlot.querySelector('img')
+        });
+    } finally {
+        renderAbilitySlot();
+        abilitySlot.focus();
+    }
+}
+
+function chooseItemToReplace() {
+    const menu = document.getElementById('reward-swap');
+    const options = document.getElementById('reward-swap-options');
+    const keep = document.getElementById('keep-current-items');
+
+    return new Promise(resolve => {
+        function finish(slot) {
+            menu.hidden = true;
+            keep.onclick = null;
+            options.replaceChildren();
+            resolve(slot);
+        }
+
+        itemSlots.forEach((slot, index) => {
+            const item = slot.dataset.item;
+            const button = document.createElement('button');
+            const image = document.createElement('img');
+            button.type = 'button';
+            button.setAttribute('aria-label', `Replace ${item} in slot ${index + 1}`);
+            image.src = itemImages[item];
+            image.alt = '';
+            button.append(image, item);
+            button.addEventListener('click', () => finish(slot));
+            options.append(button);
+        });
+
+        keep.onclick = () => finish(null);
+        menu.hidden = false;
+        keep.focus({ preventScroll: true });
+    });
+}
+
+async function showRewardReveal({ image, name, destination, origin, chooseDestination, revealDuration = 3000, coinLanding = false, redSpaceLoss = false }) {
+    abilityRevealImage.src = image;
+    abilityRevealName.textContent = name;
+    abilityReveal.classList.toggle('is-hidden-block-reward', Boolean(origin));
+    abilityReveal.classList.toggle('is-coin-landing', coinLanding);
+    abilityReveal.classList.add('has-fullscreen-rays');
+    abilityReveal.classList.toggle('is-red-space-loss', redSpaceLoss);
+    abilityReveal.style.setProperty('--reward-ray-duration', `${revealDuration}ms`);
+    abilityReveal.showModal();
+
+    const rect = abilityRevealImage.getBoundingClientRect();
+    abilityReveal.style.setProperty('--ray-origin-y', `${(rect.top + rect.height / 2) / window.innerHeight * 100}%`);
+
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let flight;
+    try {
+        if (reducedMotion) {
+            if (!chooseDestination) await new Promise(resolve => setTimeout(resolve, 1000));
+        } else {
+            const start = abilityRevealImage.getBoundingClientRect();
+            const initialTransform = origin
+                ? `translate(${origin.x - start.left - start.width / 2}px, ${origin.y - start.top - start.height / 2}px) scale(${origin.width / start.width * .85})`
+                : 'scale(.4)';
+            await abilityRevealImage.animate([
+                { transform: initialTransform },
+                { transform: 'scale(1)', offset: origin ? .24 : coinLanding ? .3 : .8 },
+                { transform: 'scale(1)' }
+            ], { duration: revealDuration, easing: 'ease-out' }).finished;
+        }
+
+        if (chooseDestination) destination = await chooseDestination();
+        if (!destination || reducedMotion) return;
+
+        const start = abilityRevealImage.getBoundingClientRect();
+        const end = destination.getBoundingClientRect();
+        const x = end.left + end.width / 2 - start.left - start.width / 2;
+        const y = end.top + end.height / 2 - start.top - start.height / 2;
+
+        abilityReveal.classList.add('is-settling');
+        flight = abilityRevealImage.animate([
+            { transform: 'none' },
+            { transform: `translate(${x}px, ${y}px) scale(${Math.min(end.width, end.height) / start.width})` }
+        ], { duration: 380, easing: 'ease-in-out', fill: 'forwards' });
+        await flight.finished;
+    } finally {
+        abilityReveal.close();
+        abilityReveal.classList.remove('is-settling', 'is-hidden-block-reward', 'is-coin-landing', 'has-fullscreen-rays', 'is-red-space-loss');
+        flight?.cancel();
+    }
 }
 
 abilitySlot.addEventListener('click', () => {
+    if (rewardRollPending) return;
     if (!selectedAbility) {
-        abilityPicker.showModal();
+        revealRandomAbility();
         return;
     }
 
@@ -1049,46 +2041,29 @@ abilitySlot.addEventListener('click', () => {
 
 document.getElementById('change-ability').addEventListener('click', () => {
     abilityDetails.close();
-    abilityPicker.showModal();
+    revealRandomAbility();
 });
-
-for (const [id, ability] of Object.entries(abilities)) {
-    const option = document.createElement('button');
-    option.type = 'button';
-
-    const image = document.createElement('img');
-    image.src = `images/abilities/${id}.png`;
-    image.alt = '';
-    option.append(image, ability.name);
-
-    option.addEventListener('click', () => {
-        selectedAbility = id;
-        renderAbilitySlot();
-        saveState();
-        abilityPicker.close();
-    });
-
-    abilityOptions.append(option);
-}
 
 const dicePicker = document.getElementById('dice-picker');
 const diceOptions = document.getElementById('dice-options');
+// Legacy dice remain available in code but are paused in the manual picker.
 const diceChoices = {
     move: 'Move Dice',
     lucky: 'Lucky Dice',
-    character: 'Character Dice',
+    // character: 'Character Dice',
     cursed: 'Cursed Dice',
     bowser: 'Bowser Dice',
     bowserFury: 'Bowser Fury Dice',
     toadShop: 'Toad Shop Dice',
     bowserShop: 'Bowser Shop Dice',
-    block: 'Hidden Block Dice',
+    // block: 'Hidden Block Dice',
     mini: 'Mini Dice',
     battle: 'Battle Dice',
-    chance: 'Chance Dice',
+    // chance: 'Chance Dice',
 };
 
 document.getElementById('open-dice-picker').addEventListener('click', () => {
+    if (rewardRollPending) return;
     dicePicker.showModal();
 });
 
@@ -1121,6 +2096,8 @@ setDefaultImage();
 
 function rollDice() {
     setTimeout(function () {
+        if (movementPending || rewardRollPending || abilityReveal.open || diceEvent.open) return;
+
         if (rollType === 'move') {
             rollMoveDice();
         } else if (rollType === 'character') {

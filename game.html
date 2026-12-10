@@ -10,9 +10,149 @@
         <link rel="shortcut icon" href="favicon.ico" type="image/x-icon">
     </head>
     <body>
+        <div class="game-snow" aria-hidden="true">
+            <span style="--x:3%; --fall:9s; --delay:-3s; --drift:12px; --opacity:0.34;"></span>
+            <span style="--x:9%; --fall:14s; --delay:-12s; --drift:-22px; --opacity:0.5;"></span>
+            <span style="--x:14%; --fall:11s; --delay:-6s; --drift:19px; --opacity:0.4;"></span>
+            <span style="--x:20%; --fall:16s; --delay:-8s; --drift:-15px; --opacity:0.55;"></span>
+            <span style="--x:25%; --fall:12s; --delay:-3s; --drift:24px; --opacity:0.34;"></span>
+            <span style="--x:30%; --fall:10s; --delay:-8s; --drift:-17px; --opacity:0.43;"></span>
+            <span style="--x:36%; --fall:15s; --delay:-14s; --drift:16px; --opacity:0.52;"></span>
+            <span style="--x:42%; --fall:13s; --delay:-2s; --drift:-21px; --opacity:0.38;"></span>
+            <span style="--x:47%; --fall:9s; --delay:-7s; --drift:13px; --opacity:0.48;"></span>
+            <span style="--x:52%; --fall:17s; --delay:-12s; --drift:-20px; --opacity:0.35;"></span>
+            <span style="--x:57%; --fall:12s; --delay:-7s; --drift:25px; --opacity:0.55;"></span>
+            <span style="--x:63%; --fall:14s; --delay:-3s; --drift:-14px; --opacity:0.4;"></span>
+            <span style="--x:68%; --fall:11s; --delay:-10s; --drift:16px; --opacity:0.48;"></span>
+            <span style="--x:74%; --fall:16s; --delay:-5s; --drift:-23px; --opacity:0.35;"></span>
+            <span style="--x:79%; --fall:10s; --delay:-1s; --drift:18px; --opacity:0.54;"></span>
+            <span style="--x:84%; --fall:13s; --delay:-9s; --drift:-16px; --opacity:0.42;"></span>
+            <span style="--x:90%; --fall:15s; --delay:-7s; --drift:20px; --opacity:0.37;"></span>
+            <span style="--x:96%; --fall:12s; --delay:-11s; --drift:-19px; --opacity:0.5;"></span>
+        </div>
         <!--<div class="logoContainer">
             <div id="index_logo"><img src="images/index_logo.png" alt="Logo"></div>
         </div>-->
+        <dialog id="snowball-game" class="item-dialog" aria-labelledby="snowball-title">
+            <h3 id="snowball-title">Snowball Jump</h3>
+            <p id="snowball-instructions">Jump over all three snowballs. Tap anywhere on the screen or press Space to jump.</p>
+            <button type="button" id="snowball-track" aria-label="Jump over the snowball" aria-describedby="snowball-instructions" disabled>
+                <img id="snowball-player" alt="">
+                <span id="snowball" aria-hidden="true" hidden></span>
+            </button>
+            <p id="snowball-result" role="status"></p>
+            <div class="item-dialog-actions">
+                <button type="button" id="practice-snowball">Practice</button>
+                <button type="button" id="retry-snowball" hidden>Try Again</button>
+                <button type="button" id="start-snowball">Start</button>
+                <button type="button" id="done-snowball" hidden>Done</button>
+            </div>
+        </dialog>
+
+        <dialog id="actions-menu" class="item-dialog action-dialog" aria-labelledby="actions-title">
+            <h3 id="actions-title">Actions</h3>
+            <div class="action-choices">
+                <button type="button" id="open-star-action" class="action-icon">
+                    <img src="images/spaces/spaces_star.png" alt="">Star Space
+                </button>
+                <button type="button" id="open-boo-action" class="action-icon">
+                    <img src="images/spaces/spaces_boo.png" alt="">Boo
+                </button>
+            </div>
+            <form method="dialog" class="item-dialog-actions"><button>Close</button></form>
+        </dialog>
+
+        <dialog id="star-action" class="item-dialog action-dialog" aria-labelledby="star-action-title">
+            <h3 id="star-action-title">Star Space</h3>
+            <p id="star-action-hint">Tap the star to reveal its next blue space.</p>
+            <div id="star-action-stage">
+                <button type="button" class="action-icon" id="draw-star-location" aria-label="Reveal the next star space">
+                    <img src="images/star.svg" alt="">
+                </button>
+                <div id="star-space-track" aria-hidden="true" hidden></div>
+                <div id="star-winning-space" aria-hidden="true" hidden></div>
+                <img id="star-flight" src="images/star.svg" alt="" hidden>
+            </div>
+            <p id="star-action-result" role="status"></p>
+            <form method="dialog" class="item-dialog-actions"><button id="close-star-action">Done</button></form>
+        </dialog>
+
+        <dialog id="boo-action" class="item-dialog action-dialog" aria-labelledby="boo-action-title">
+            <h3 id="boo-action-title">Boo</h3>
+            <p id="boo-action-hint">Tap white Boo fast to save coins. Avoid red Boo!</p>
+            <div id="boo-action-status" role="status"></div>
+            <p id="boo-time-left" aria-hidden="true" hidden></p>
+            <div id="boo-board" hidden>
+                <button type="button" class="boo-target" id="boo-target" aria-label="White Boo">
+                    <img src="images/boo_char_select.png" alt="">
+                </button>
+                <button type="button" class="boo-target boo-decoy" aria-label="Red Boo decoy" hidden>
+                    <img alt="">
+                </button>
+                <button type="button" class="boo-target boo-decoy" aria-label="Red Boo decoy" hidden>
+                    <img alt="">
+                </button>
+                <button type="button" class="boo-target boo-decoy" aria-label="Red Boo decoy" hidden>
+                    <img alt="">
+                </button>
+            </div>
+            <div class="item-dialog-actions">
+                <button type="button" id="practice-boo-action">Practice</button>
+                <button type="button" id="retry-boo-practice" hidden>Try Again</button>
+                <button type="button" id="done-boo-practice" hidden>Done</button>
+                <button type="button" id="start-boo-action">Start</button>
+                <form method="dialog"><button id="close-boo-action">Cancel</button></form>
+            </div>
+        </dialog>
+
+        <dialog id="active-players" class="item-dialog" aria-labelledby="active-players-title" aria-describedby="active-players-hint">
+            <h3 id="active-players-title">Select Active Players</h3>
+            <p id="active-players-hint">Select at least two characters playing this game.</p>
+            <div id="active-player-options"></div>
+            <form method="dialog" class="item-dialog-actions">
+                <button type="submit" disabled>Confirm players</button>
+            </form>
+        </dialog>
+
+        <dialog id="chance-time" class="item-dialog" aria-labelledby="chance-time-title">
+            <h3 id="chance-time-title">Chance Time</h3>
+            <p id="chance-time-status" role="status"></p>
+            <div id="chance-time-reels">
+                <div class="chance-reel" data-role="giver">
+                    <strong>Giver</strong>
+                    <button type="button" aria-label="Stop giver reel" disabled>
+                        <img alt="" hidden>
+                    </button>
+                    <span class="chance-reel-result"></span>
+                </div>
+                <div class="chance-reel" data-role="gift">
+                    <strong>Gift</strong>
+                    <button type="button" aria-label="Stop gift reel" disabled>
+                        <img alt="" hidden>
+                    </button>
+                    <span class="chance-reel-result"></span>
+                </div>
+                <div class="chance-reel" data-role="receiver">
+                    <strong>Receiver</strong>
+                    <button type="button" aria-label="Stop receiver reel" disabled>
+                        <img alt="" hidden>
+                    </button>
+                    <span class="chance-reel-result"></span>
+                </div>
+            </div>
+            <div class="item-dialog-actions">
+                <button id="chance-time-done" type="button" hidden>Done</button>
+            </div>
+        </dialog>
+
+        <dialog id="bank-payout" class="item-dialog" aria-labelledby="bank-payout-title">
+            <h3 id="bank-payout-title">How many coins did you receive from the bank?</h3>
+            <div id="bank-coin-wheel" tabindex="0" role="listbox" aria-label="Coins received" autofocus></div>
+            <form method="dialog" class="item-dialog-actions">
+                <button type="submit">Accept</button>
+            </form>
+        </dialog>
+
         <dialog id="item-picker" class="item-dialog" aria-labelledby="item-picker-title">
             <h3 id="item-picker-title">Select an Item</h3>
             <div id="item-options"></div>
@@ -35,12 +175,23 @@
                 <button type="submit" autofocus>Cancel</button>
             </form>
         </dialog>
-        <dialog id="ability-picker" class="item-dialog" aria-labelledby="ability-picker-title">
-            <h3 id="ability-picker-title">Choose Ability</h3>
-            <div id="ability-options"></div>
-            <form method="dialog" class="item-dialog-actions">
-                <button type="submit" autofocus>Cancel</button>
-            </form>
+        <dialog id="ability-reveal" class="item-dialog" aria-labelledby="ability-reveal-name">
+            <div class="ability-reveal-art">
+                <img id="ability-reveal-image" alt="">
+            </div>
+            <h3 id="ability-reveal-name"></h3>
+            <section id="reward-swap" aria-labelledby="reward-swap-title" hidden>
+                <h4 id="reward-swap-title">Item slots are full</h4>
+                <p>Choose an item to replace, or keep your current items.</p>
+                <div id="reward-swap-options"></div>
+                <button type="button" id="keep-current-items">Keep current items</button>
+            </section>
+        </dialog>
+        <dialog id="dice-event" class="item-dialog" aria-labelledby="dice-event-title" aria-describedby="dice-event-description">
+            <button class="modal-close-button" type="button" aria-label="Close dice event" autofocus>&times;</button>
+            <h3 id="dice-event-title"></h3>
+            <img id="dice-event-image" alt="">
+            <p id="dice-event-description"></p>
         </dialog>
         <dialog id="ability-details" class="item-dialog" aria-labelledby="ability-name" aria-describedby="ability-description">
             <h3 id="ability-name"></h3>
@@ -54,7 +205,10 @@
             <div class="headerContainer">
 <!--******************** Mute Button and Icon ********************-->
                 <button id="muteButton" onclick="toggleMute()">
-                    <i id="muteIcon" class="fa fa-volume-up"></i>
+                    <i id="muteIcon" class="fa fa-volume-up fa-fw"></i>
+                </button>
+                <button type="button" id="snowButton" aria-label="Snowfall" aria-pressed="true" title="Turn snowfall off">
+                    <i class="fa-solid fa-snowflake fa-fw" aria-hidden="true"></i>
                 </button>
 <!--******************** Header Image/Name ********************-->
                 <div class="headerGrid">
@@ -86,8 +240,6 @@
                                             <option value="8">8</option>
                                             <option value="9">9</option>
                                             <option value="10">10</option>
-                                            <option value="11">11</option>
-                                            <option value="12">12</option>
                                         </select>
                                     </div>
                                 </div>
@@ -334,7 +486,7 @@
                     <button type="button" class="item-slot" aria-label="Item slot 3: empty" aria-haspopup="dialog">
                         <img src="images/items/item_box_alt.png" class="image" alt="">
                     </button>
-                    <button type="button" id="ability-slot" aria-label="Choose Ability" aria-haspopup="dialog">
+                    <button type="button" id="ability-slot" aria-label="Roll a random ability" aria-haspopup="dialog">
                         <img src="images/abilities/ability-default.png" class="image" alt="">
                     </button>
                     <button type="button" id="open-dice-picker" aria-label="Choose dice" aria-haspopup="dialog">
@@ -410,10 +562,6 @@
                                 <dd id="bank-spaces-count">0</dd>
                             </div>
                             <div class="stats-space">
-                                <dt><img src="images/spaces/spaces_boo.png" alt=""><span>Boo</span></dt>
-                                <dd id="boo-spaces-count">0</dd>
-                            </div>
-                            <div class="stats-space">
                                 <dt><img src="images/spaces/spaces_chance.png" alt=""><span>Chance</span></dt>
                                 <dd id="chance-spaces-count">0</dd>
                             </div>
@@ -421,29 +569,7 @@
                         <button id="reset-game-button" type="button">Reset Game</button>
                     </div>
                 </div>
-<!--******************** Spin the Wheel Modal ********************-->
-                <a href="#" class="button" onclick="openWheelModal()">Wheel</a>       
-                <div id="wheel-modal" class="modal">
-                    <div class="modal-content" style="max-height:700px; overflow:auto;">
-                        <span class="close" onclick="closeWheelModal()">&times;</span>
-                        <h3>Star Location Wheel</h3>
-                        <div class="iframe-container">
-                            <iframe src="https://spinthewheel.app/01Opy5WMqm/link" width="250" height="250" scrolling="no" style="border: 0px"></iframe><!--Star Space-->
-                        </div>
-                        <h3>Special Ability Wheel</h3>
-                        <div class="iframe-container">
-                            <iframe src="https://spinthewheel.app/CAjE0optW6" width="250" height="250" scrolling="no" style="border: 0px"></iframe><!--Special Ability-->
-                        </div>
-                        <h3>Boo Coin Wheel</h3>
-                        <div class="iframe-container">
-                            <iframe src="https://spinthewheel.app/1vLml7X7ts" width="250" height="250" scrolling="no" style="border: 0px"></iframe><!--Boo Coin-->
-                        </div>
-                        <h3>50/50 Wheel</h3>
-                        <div class="iframe-container">
-                            <iframe src="https://spinthewheel.app/MctgqOjKg9/link" width="250" height="250" scrolling="no" style="border: 0px"></iframe><!--Boo Coin-->
-                        </div>                        
-                    </div>
-                </div>
+                <button type="button" class="button" id="open-actions">Actions</button>
             </div>
 <!--******************** Space Selection Modal ********************-->
             <div id="spaceModal" class="modal">
@@ -459,7 +585,9 @@
                     <img src="images/spaces/spaces_battle.png" class="space-option" data-space-type="battle" alt="Battle Space">
                     <img src="images/spaces/spaces_star.png" class="space-option" data-space-type="star" alt="Star Space">
                     <img src="images/spaces/spaces_bank.png" class="space-option" data-space-type="bank" alt="Bank Space">
+                    <!-- Boo is a pass-by board interaction.
                     <img src="images/spaces/spaces_boo.png" class="space-option" data-space-type="boo" alt="Boo Space">
+                    -->
                     <img src="images/spaces/spaces_chance.png" class="space-option" data-space-type="chance" alt="Chance Space">
                 </div>
             </div>
@@ -467,9 +595,9 @@
             <div id="hiddenBlockModal" class="modal" role="dialog" aria-modal="true"
                  aria-labelledby="hidden-block-title" aria-describedby="hidden-block-instructions">
                 <div class="modal-content">
-                    <button type="button" id="hiddenBlockClose" class="modal-close-button" aria-label="Skip animation and roll">&times;</button>
+                    <button type="button" id="hiddenBlockClose" class="modal-close-button" aria-label="Skip block animation and reveal reward">&times;</button>
                     <h3 id="hidden-block-title">You found a Hidden Block!</h3>
-                    <button type="button" class="hidden-block" aria-label="Break block and roll">
+                    <button type="button" class="hidden-block" aria-label="Break block and reveal reward">
                         <img src="images/hidden_block_default.png" alt="">
                         <span class="block-fragment" aria-hidden="true"></span>
                         <span class="block-fragment" aria-hidden="true"></span>

@@ -85,27 +85,6 @@ body{
     font-family: "Poppins", sans-serif;
 }
 
-#wheel-modal {
-    height: 100dvh;
-}
-
-#wheel-modal .modal-content {
-    width: min(calc(100% - 24px), 540px);
-    margin: 12px auto;
-    /* Override the fixed inline max-height so the scroll area ends on screen. */
-    max-height: min(700px, calc(100vh - 24px)) !important;
-    max-height: min(700px, calc(100dvh - 24px)) !important;
-    overflow-y: auto;
-}
-
-#wheel-modal .iframe-container iframe {
-    display: block;
-    width: min(100%, 250px);
-    height: auto;
-    aspect-ratio: 1;
-    margin-inline: auto;
-}
-
 .headerContainer{
     display: flex;
     justify-content: center;
@@ -118,10 +97,10 @@ body{
     margin: 5vw auto 2.5vw auto;
 }
 
-#muteButton{
+#muteButton,
+#snowButton {
     position: absolute;
     top: 0;
-    left: 0;
     color: #646464;
     border: none;
     cursor: pointer;
@@ -131,6 +110,34 @@ body{
     z-index: 1; /* Ensure the button appears above other elements */
     background-color: #ffffff;
     border-radius: 1vw;
+}
+
+#muteButton {
+    left: 0;
+}
+
+#snowButton {
+    right: 0;
+}
+
+#snowButton[aria-pressed="false"]::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 1.18em;
+    height: 2px;
+    border-radius: 1px;
+    background: currentColor;
+    box-shadow: 0 0 0 1px white;
+    transform: translate(-50%, -50%) rotate(-45deg);
+    pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    #snowButton {
+        display: none;
+    }
 }
 
 .headerGrid{
@@ -621,12 +628,12 @@ h3 {
     height: 100vh;
     background-color: rgba(0, 0, 0, 0.7);
     justify-content: center;
-    align-items: flex-start;
+    align-items: center;
 }
 
 #hiddenBlockModal .modal-content {
     width: min(70%, 460px);
-    margin: 10% auto;
+    margin: 0 auto;
     max-height: 55vh;
     overflow: auto;
     padding: 20px 14px 14px;
@@ -790,17 +797,19 @@ h4{
     text-align: center;
 }
 
-#item-picker,
-#dice-picker,
-#ability-picker {
+#item-picker {
     width: 70%;
     max-width: 800px;
     padding: 20px;
 }
 
+#dice-picker {
+    width: min(calc(100% - 16px), 800px);
+    padding: clamp(10px, 3vw, 20px);
+}
+
 #item-picker h3,
-#dice-picker h3,
-#ability-picker h3 {
+#dice-picker h3 {
     font-size: 7vw;
     margin: 0;
 }
@@ -812,8 +821,7 @@ h4{
 }
 
 #item-options button,
-#dice-options button,
-#ability-options button {
+#dice-options button {
     padding: 0;
     border: 0;
     background: transparent;
@@ -826,20 +834,19 @@ h4{
     object-fit: contain;
 }
 
-#dice-options,
-#ability-options {
+#dice-options {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
     grid-auto-rows: 1fr;
     align-items: start;
-    gap: clamp(12px, 3vw, 28px);
+    gap: clamp(8px, 2vw, 20px);
     margin-top: 16px;
 }
 
-#dice-options button,
-#ability-options button {
+#dice-options button {
     min-width: 0;
-    overflow-wrap: anywhere;
+    overflow-wrap: normal;
+    word-break: normal;
     color: inherit;
     font-family: inherit;
     font-size: clamp(0.75rem, 2.5vw, 1rem);
@@ -848,8 +855,7 @@ h4{
     cursor: pointer;
 }
 
-#dice-options img,
-#ability-options img {
+#dice-options img {
     display: block;
     width: min(100%, 12vw);
     aspect-ratio: 1;
@@ -885,4 +891,752 @@ h4{
 #ability-slot img {
     aspect-ratio: 1;
     object-fit: contain;
+}
+
+#ability-reveal {
+    width: min(88vw, 440px);
+    overflow: visible;
+    border: 0;
+    padding: 0;
+    background: transparent;
+    color: white;
+    text-align: center;
+}
+
+.ability-reveal-art {
+    position: relative;
+    isolation: isolate;
+    width: min(48vw, 36vh, 230px);
+    margin: 0 auto 14px;
+}
+
+.ability-reveal-art::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: -40%;
+    border-radius: 50%;
+    background: repeating-conic-gradient(from 12deg, #ffd36b 0deg 10deg, transparent 10deg 32deg);
+    mask-image: radial-gradient(circle, black 22%, transparent 68%);
+    animation: ability-rays 3s ease-in-out both;
+}
+
+#ability-reveal-image {
+    position: relative;
+    z-index: 1;
+    display: block;
+    width: 100%;
+    aspect-ratio: 1;
+    object-fit: contain;
+}
+
+#ability-reveal-name {
+    position: relative;
+    width: fit-content;
+    margin: 0 auto;
+    padding: 8px 16px;
+    border-radius: 12px;
+    background: white;
+    color: #171717;
+}
+
+#ability-reveal.is-settling::backdrop,
+#ability-reveal.is-settling #ability-reveal-name,
+#ability-reveal.is-settling .ability-reveal-art::before {
+    animation: ability-fade 380ms ease-out both;
+}
+
+@keyframes ability-rays {
+    0% { opacity: 0; transform: scale(.65) rotate(-12deg); }
+    42% { opacity: .8; }
+    70% { opacity: .4; }
+    100% { opacity: .7; transform: scale(1.05) rotate(10deg); }
+}
+
+@keyframes ability-fade {
+    to { opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .ability-reveal-art::before {
+        animation: none;
+        opacity: .45;
+    }
+}
+
+#ability-reveal.is-hidden-block-reward::backdrop {
+    background-color: rgba(0, 0, 0, 0.7);
+}
+
+#reward-swap {
+    margin: 12px auto 0;
+    padding: 12px;
+    border-radius: 14px;
+    background: #fefefe;
+    color: #171717;
+    font-size: .9rem;
+}
+
+#reward-swap h4 {
+    margin: 0 0 4px;
+    font-size: 1.05rem;
+    font-weight: 700;
+}
+
+#reward-swap-options {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+    margin: 10px 0;
+}
+
+#reward-swap button {
+    padding: 6px;
+    border: 1px solid #aaa;
+    border-radius: 8px;
+    background: white;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+}
+
+#reward-swap-options img {
+    display: block;
+    width: min(100%, 52px);
+    aspect-ratio: 1;
+    object-fit: contain;
+    margin: 0 auto 4px;
+}
+
+/* Keep the brick fragments visible behind the reward until the break finishes. */
+body:has(#hiddenBlockModal.is-handing-off) #ability-reveal.is-hidden-block-reward::backdrop {
+    background-color: transparent;
+}
+
+#hiddenBlockModal.is-handing-off .modal-content {
+    background-color: transparent;
+    border-color: transparent;
+    transition: background-color 180ms ease-out, border-color 180ms ease-out;
+}
+
+#hiddenBlockModal.is-handing-off :is(#hiddenBlockClose, #hidden-block-title, #hidden-block-instructions) {
+    opacity: 0;
+    transition: opacity 140ms ease-out;
+}
+
+#ability-reveal.is-hidden-block-reward #ability-reveal-name {
+    animation: hidden-reward-name-in 350ms 220ms ease-out both;
+}
+
+#ability-reveal.is-hidden-block-reward.is-settling #ability-reveal-name {
+    animation: ability-fade 380ms ease-out both;
+}
+
+@keyframes hidden-reward-name-in {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    #ability-reveal.is-hidden-block-reward #ability-reveal-name {
+        animation: none;
+    }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    #hiddenBlockModal .modal-content {
+        z-index: 1;
+        animation: hidden-block-arrive 420ms cubic-bezier(.2, .8, .35, 1) both;
+    }
+
+    #hiddenBlockModal::before,
+    #hiddenBlockModal::after {
+        content: "";
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        pointer-events: none;
+    }
+
+    #hiddenBlockModal::before {
+        width: min(120vmin, 700px);
+        aspect-ratio: 1;
+        background: radial-gradient(circle, #ffd875e6 5%, #ffb73780 40%, transparent 68%);
+        animation: hidden-block-halo 760ms ease-out both;
+    }
+
+    #hiddenBlockModal::after {
+        z-index: 2;
+        width: 7px;
+        height: 13px;
+        border-radius: 2px;
+        box-shadow:
+            -32vmin -17vmin #ffd454, -22vmin -28vmin #ff826e,
+            -10vmin -32vmin #65e1c0, 6vmin -33vmin #ffda62,
+            20vmin -28vmin #a39aff, 31vmin -18vmin #64cbff,
+            36vmin -3vmin #ff826e, 33vmin 13vmin #ffd454,
+            25vmin 24vmin #65e1c0, 11vmin 30vmin #a39aff,
+            -9vmin 31vmin #64cbff, -23vmin 23vmin #ff826e,
+            -34vmin 13vmin #ffd454, -36vmin -2vmin #65e1c0;
+        animation: hidden-block-confetti 860ms ease-out both;
+    }
+}
+
+@keyframes hidden-block-arrive {
+    0% { opacity: 0; transform: translateY(12px) scale(.86); }
+    60% { opacity: 1; transform: translateY(-3px) scale(1.035); }
+    100% { opacity: 1; transform: none; }
+}
+
+@keyframes hidden-block-halo {
+    0% { opacity: 0; transform: translate(-50%, -50%) scale(.45); }
+    25% { opacity: .85; }
+    100% { opacity: 0; transform: translate(-50%, -50%) scale(1.12); }
+}
+
+@keyframes hidden-block-confetti {
+    0% { opacity: 0; transform: translate(-50%, -50%) scale(.2) rotate(-20deg); }
+    18% { opacity: 1; }
+    64% { opacity: .85; }
+    100% { opacity: 0; transform: translate(-50%, calc(-50% + 12px)) scale(1.45) rotate(12deg); }
+}
+
+#dice-event {
+    text-align: center;
+}
+
+#dice-event h3 {
+    margin-inline: 24px;
+}
+
+#dice-event-image {
+    display: block;
+    width: min(45vw, 32vh, 190px);
+    aspect-ratio: 1;
+    object-fit: contain;
+    margin: 0 auto 12px;
+}
+
+#dice-event-description {
+    line-height: 1.4;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    #dice-event[open] {
+        animation: hidden-block-arrive 420ms cubic-bezier(.2, .8, .35, 1) both;
+    }
+}
+
+.game-snow {
+    display: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .game-snow {
+        display: block;
+        position: fixed;
+        inset: 0;
+        z-index: 2;
+        overflow: hidden;
+        pointer-events: none;
+    }
+
+    .game-snow span {
+        position: absolute;
+        top: 0;
+        left: var(--x);
+        width: 3px;
+        height: 3px;
+        border-radius: 50%;
+        background: white;
+        opacity: var(--opacity);
+        animation: game-snowfall var(--fall) linear var(--delay) infinite;
+    }
+
+    .game-snow span:nth-child(3n) {
+        width: 5px;
+        height: 5px;
+    }
+
+    body:has(#ability-reveal[open], #dice-event[open], #hiddenBlockModal[style*="display: flex"]) .game-snow span {
+        animation-play-state: paused;
+    }
+}
+
+@keyframes game-snowfall {
+    from { transform: translate3d(0, -10px, 0); }
+    to { transform: translate3d(var(--drift), calc(100vh + 10px), 0); }
+}
+
+.game-snow[hidden] {
+    display: none;
+}
+
+#bank-payout {
+    max-width: 27rem;
+}
+
+#bank-coin-wheel {
+    --bank-row-height: 2.75rem;
+    box-sizing: border-box;
+    width: min(100%, 11rem);
+    height: calc(3 * var(--bank-row-height));
+    margin: 1rem auto;
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
+    scroll-snap-type: y mandatory;
+    scrollbar-width: none;
+    border-radius: .65rem;
+    background: linear-gradient(#fff 33.333%, #f0f0f0 33.333% 66.667%, #fff 66.667%);
+}
+
+#bank-coin-wheel::before,
+#bank-coin-wheel::after {
+    display: block;
+    height: var(--bank-row-height);
+    content: "";
+}
+
+#bank-coin-wheel::-webkit-scrollbar {
+    display: none;
+}
+
+#bank-coin-wheel [role="option"] {
+    display: grid;
+    height: var(--bank-row-height);
+    place-items: center;
+    scroll-snap-align: center;
+    color: #666;
+    font-size: 1rem;
+    font-variant-numeric: tabular-nums;
+    cursor: pointer;
+    user-select: none;
+}
+
+#bank-coin-wheel [aria-selected="true"] {
+    color: #111;
+    font-size: 1.5rem;
+    font-weight: 700;
+}
+
+#ability-reveal.is-coin-landing,
+#ability-reveal.is-coin-landing .ability-reveal-art,
+#ability-reveal.is-coin-landing #ability-reveal-image {
+    border: 0;
+    outline: 0;
+    box-shadow: none;
+}
+
+#ability-reveal.is-coin-landing #ability-reveal-name {
+    font-size: clamp(28px, 5vw, 40px);
+    font-weight: 700;
+    text-align: center;
+    background: transparent;
+    color: white;
+    text-shadow: 0 2px 4px #000;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    #ability-reveal.is-coin-landing:not(.is-settling) .ability-reveal-art::before {
+        animation-duration: 1.5s;
+    }
+}
+
+#active-players-hint,
+#chance-time-status {
+    margin-bottom: 18px;
+    text-align: center;
+}
+
+#active-player-options,
+#chance-time-reels {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: clamp(6px, 2vw, 14px);
+}
+
+#active-player-options button,
+.chance-reel button {
+    position: relative;
+    min-width: 0;
+    width: 100%;
+    padding: 5px;
+    border: 2px solid #c4c4c4;
+    border-radius: 12px;
+    background: #f7f7f7;
+    color: #202020;
+    font: inherit;
+    cursor: pointer;
+}
+
+#active-player-options button {
+    display: grid;
+    align-content: start;
+    grid-template-columns: minmax(0, 1fr);
+}
+
+#active-player-options img,
+.chance-reel img {
+    width: 100%;
+    aspect-ratio: 1;
+    object-fit: contain;
+    vertical-align: middle;
+}
+
+#active-player-options button[aria-pressed="true"],
+.chance-reel.is-locked button {
+    border-color: #15803d;
+    background: #edf9ee;
+}
+
+#active-player-options button[aria-pressed="true"]::after {
+    content: "\2713";
+    position: absolute;
+    top: 4px;
+    right: 4px;
+    display: grid;
+    place-items: center;
+    width: 1.35em;
+    height: 1.35em;
+    border-radius: 50%;
+    background: #15803d;
+    color: white;
+    font-weight: 700;
+}
+
+.chance-reel {
+    display: grid;
+    align-content: start;
+    gap: 6px;
+    text-align: center;
+}
+
+.chance-reel button {
+    aspect-ratio: 1;
+}
+
+.chance-reel button:enabled {
+    border-color: #8a5800;
+    background: #fff4d8;
+}
+
+.chance-reel button:disabled {
+    cursor: default;
+}
+
+.chance-reel-result {
+    font-weight: 700;
+}
+
+@property --ability-ray-angle {
+    syntax: "<angle>";
+    inherits: false;
+    initial-value: 0deg;
+}
+
+#ability-reveal.has-fullscreen-rays .ability-reveal-art::before {
+    content: none;
+}
+
+:is(#ability-reveal, #star-action).has-fullscreen-rays::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background: repeating-conic-gradient(
+        from var(--ability-ray-angle) at 50% var(--ray-origin-y, 45%),
+        #ffd36b 0deg 10deg,
+        transparent 10deg 32deg
+    );
+    animation: fullscreen-ability-rays var(--reward-ray-duration, 3s) ease-in-out both;
+    transition: filter 380ms ease-out;
+}
+
+#ability-reveal.has-fullscreen-rays.is-settling::before {
+    filter: opacity(0);
+}
+
+@keyframes fullscreen-ability-rays {
+    0% { opacity: 0; --ability-ray-angle: 0deg; }
+    42% { opacity: .24; }
+    70% { opacity: .12; }
+    100% { opacity: .2; --ability-ray-angle: 22deg; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    :is(#ability-reveal, #star-action).has-fullscreen-rays::before {
+        animation: none;
+        transition: none;
+        opacity: .16;
+    }
+}
+
+#ability-reveal.has-fullscreen-rays.is-red-space-loss::before {
+    background: radial-gradient(
+        ellipse at 50% var(--ray-origin-y, 45%),
+        #b62b3e 0%,
+        #781923 42%,
+        #360a13 100%
+    );
+    animation-name: red-space-loss-pulse;
+}
+
+#ability-reveal.is-red-space-loss #ability-reveal-name {
+    color: #fff;
+    text-shadow: 0 2px 6px #21050a;
+}
+
+@keyframes red-space-loss-pulse {
+    0% { opacity: .12; }
+    28% { opacity: .64; }
+    100% { opacity: .28; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    #ability-reveal.has-fullscreen-rays.is-red-space-loss::before {
+        animation: none;
+        opacity: .28;
+    }
+}
+
+.action-dialog {
+    text-align: center;
+}
+
+.action-choices {
+    display: flex;
+    justify-content: center;
+    gap: clamp(12px, 4vw, 28px);
+}
+
+.action-icon {
+    display: inline-grid;
+    gap: 6px;
+    justify-items: center;
+    width: min(34vw, 124px);
+    padding: 8px;
+    border: 0;
+    border-radius: 12px;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.action-icon img {
+    width: 100%;
+    aspect-ratio: 1;
+    object-fit: contain;
+}
+
+.action-dialog p {
+    margin: 0 0 .8rem;
+}
+
+#star-action-result,
+#boo-action-status {
+    font-size: clamp(1.2rem, 5vw, 2rem);
+    font-weight: 700;
+}
+
+#boo-action:has(#boo-board:not([hidden])) #boo-action-status {
+    font-size: clamp(3.5rem, 16vw, 5.5rem);
+    font-weight: 900;
+    line-height: 1;
+    -webkit-text-stroke: 0.025em currentColor;
+}
+
+#boo-time-left {
+    font-variant-numeric: tabular-nums;
+}
+
+#boo-board {
+    display: grid;
+    grid-template: repeat(3, 1fr) / repeat(3, 1fr);
+    width: min(100%, 50dvh, 365px);
+    aspect-ratio: 1;
+    margin: auto;
+    border-radius: 14px;
+}
+
+#boo-board[hidden] {
+    display: none;
+}
+
+#boo-action {
+    isolation: isolate;
+}
+
+#boo-action::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    opacity: 0;
+    transition: background-color 140ms ease, opacity 140ms ease;
+}
+
+#boo-action[data-feedback="hit"]::before {
+    background-color: #23a455;
+    opacity: .28;
+}
+
+#boo-action[data-feedback="decoy"]::before {
+    background-color: #cf303f;
+    opacity: .28;
+}
+
+.boo-target {
+    display: grid;
+    place-items: center;
+    padding: 4px;
+    border: 0;
+    background: transparent;
+    cursor: pointer;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.boo-target img {
+    width: 100%;
+    max-height: 100%;
+    aspect-ratio: 1;
+    object-fit: contain;
+    pointer-events: none;
+}
+
+.boo-target.uses-tinted-portrait img {
+    filter: sepia(1) saturate(5) hue-rotate(310deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    #boo-action::before { transition: none; }
+}
+
+#open-actions {
+    border: 0;
+    cursor: pointer;
+}
+
+.boo-target[hidden] {
+    display: none;
+}
+
+#star-action {
+    isolation: isolate;
+}
+
+#star-action-stage {
+    position: relative;
+    display: grid;
+    justify-items: center;
+    align-content: start;
+    min-height: clamp(168px, 46vw, 245px);
+}
+
+#star-space-track {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: clamp(4px, 1vw, 10px);
+    width: min(100%, 400px);
+    margin-top: 1rem;
+}
+
+#star-space-track span,
+#star-winning-space {
+    display: grid;
+    place-items: center;
+    aspect-ratio: 1;
+    background: url('images/spaces/spaces_blue.png') center / contain no-repeat;
+    color: #fff;
+    font-weight: 800;
+    text-shadow: 0 2px 3px #062443, 0 0 8px #062443;
+}
+
+#star-space-track .is-star-landing {
+    filter: drop-shadow(0 0 7px #e3a800);
+}
+
+#star-winning-space {
+    position: absolute;
+    top: 50%;
+    translate: 0 -50%;
+    width: min(44vw, 175px);
+    font-size: clamp(2.5rem, 12vw, 4.75rem);
+}
+
+#star-flight {
+    position: fixed;
+    z-index: 2;
+    pointer-events: none;
+}
+
+#star-space-track[hidden],
+#star-winning-space[hidden],
+#star-flight[hidden] {
+    display: none;
+}
+
+#snowball-game {
+    text-align: center;
+}
+
+#snowball-instructions,
+#snowball-result {
+    margin: .8rem 0;
+}
+
+#snowball-result {
+    min-height: 1.4em;
+    font-weight: 700;
+}
+
+#snowball-track {
+    position: relative;
+    display: block;
+    width: 100%;
+    height: clamp(145px, 43vw, 225px);
+    overflow: hidden;
+    border: 2px solid #9ac8df;
+    border-radius: 14px;
+    background: linear-gradient(#d9f1ff 0% 72%, #fff 72% 75%, #bde2ef 75%);
+    touch-action: manipulation;
+    color: inherit;
+}
+
+#snowball-track:not(:disabled) {
+    cursor: pointer;
+}
+
+#snowball-player {
+    position: absolute;
+    bottom: 25%;
+    left: 24%;
+    translate: -50% 0;
+    z-index: 1;
+    width: clamp(46px, 14vw, 80px);
+    aspect-ratio: 1;
+    object-fit: contain;
+    pointer-events: none;
+}
+
+#snowball {
+    position: absolute;
+    left: 100%;
+    bottom: 25%;
+    width: clamp(32px, 10vw, 54px);
+    aspect-ratio: 1;
+    translate: -50% 0;
+    border: 2px solid #8cbdd7;
+    border-radius: 50%;
+    background: radial-gradient(circle at 29% 27%, white 18%, #e9f8ff 57%, #a7d5ec 100%);
+    box-shadow: inset 0 -4px 8px #9ecce1;
+    pointer-events: none;
+}
+
+#snowball-track.was-hit #snowball-player {
+    rotate: -15deg;
 }
