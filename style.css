@@ -188,8 +188,9 @@ body{
     anchor-name: --character-portrait;
 }
 
-.last-roll-badge:has(> img[hidden]),
-#last-movement-roll[hidden] {
+.last-roll-badge:has(> img[hidden]):not(:has(> #last-movement-total:not([hidden]))),
+#last-movement-roll[hidden],
+#last-movement-total[hidden] {
     display: none;
 }
 
@@ -201,7 +202,7 @@ body{
     aspect-ratio: 1;
     border: clamp(2px, 0.6vw, 6px) solid black;
     border-radius: 50%;
-    padding: 1.7%;
+    overflow: hidden;
     background: white;
     display: grid;
     place-items: center;
@@ -211,10 +212,36 @@ body{
     left: calc(anchor(--character-portrait left) + anchor(--character-portrait right) - 20%);
 }
 
+#last-movement-roll,
+#last-movement-total {
+    position: absolute;
+    inset: 12%;
+    width: 76%;
+    height: 76%;
+}
+
 #last-movement-roll {
-    width: 100%;
-    height: auto;
+    --roll-image-size: 109.25%;
+    inset: 50% auto auto 50%;
+    transform: translate(-50%, -50%);
+    width: var(--roll-image-size);
+    height: var(--roll-image-size);
     object-fit: contain;
+    object-position: center;
+}
+
+/* Keep the widest number artwork clear of the circular border. */
+#last-movement-roll[src$="/dice_12.png"] {
+    --roll-image-size: 102%;
+}
+
+#last-movement-roll[src$="/dice_15.png"] {
+    --roll-image-size: 104%;
+}
+
+#last-movement-total:not([hidden]) {
+    display: grid;
+    place-items: center;
 }
 
 /*#character-name{
@@ -1102,6 +1129,7 @@ body:has(#hiddenBlockModal.is-handing-off) #ability-reveal.is-hidden-block-rewar
 }
 
 #dice-event {
+    isolation: isolate;
     text-align: center;
 }
 
@@ -1176,7 +1204,7 @@ body:has(#hiddenBlockModal.is-handing-off) #ability-reveal.is-hidden-block-rewar
     max-width: 27rem;
 }
 
-#bank-coin-wheel {
+.coin-wheel {
     --bank-row-height: 2.75rem;
     box-sizing: border-box;
     width: min(100%, 11rem);
@@ -1190,18 +1218,18 @@ body:has(#hiddenBlockModal.is-handing-off) #ability-reveal.is-hidden-block-rewar
     background: linear-gradient(#fff 33.333%, #f0f0f0 33.333% 66.667%, #fff 66.667%);
 }
 
-#bank-coin-wheel::before,
-#bank-coin-wheel::after {
+.coin-wheel::before,
+.coin-wheel::after {
     display: block;
     height: var(--bank-row-height);
     content: "";
 }
 
-#bank-coin-wheel::-webkit-scrollbar {
+.coin-wheel::-webkit-scrollbar {
     display: none;
 }
 
-#bank-coin-wheel [role="option"] {
+.coin-wheel [role="option"] {
     display: grid;
     height: var(--bank-row-height);
     place-items: center;
@@ -1213,7 +1241,7 @@ body:has(#hiddenBlockModal.is-handing-off) #ability-reveal.is-hidden-block-rewar
     user-select: none;
 }
 
-#bank-coin-wheel [aria-selected="true"] {
+.coin-wheel [aria-selected="true"] {
     color: #111;
     font-size: 1.5rem;
     font-weight: 700;
@@ -1249,6 +1277,10 @@ body:has(#hiddenBlockModal.is-handing-off) #ability-reveal.is-hidden-block-rewar
 }
 
 #active-player-options,
+#boo-bell-options,
+#game-guy-targets,
+#duel-opponents,
+#duel-winners,
 #chance-time-reels {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -1256,6 +1288,10 @@ body:has(#hiddenBlockModal.is-handing-off) #ability-reveal.is-hidden-block-rewar
 }
 
 #active-player-options button,
+#boo-bell-options button,
+#game-guy-targets button,
+#duel-opponents button,
+#duel-winners button,
 .chance-reel button {
     position: relative;
     min-width: 0;
@@ -1269,13 +1305,17 @@ body:has(#hiddenBlockModal.is-handing-off) #ability-reveal.is-hidden-block-rewar
     cursor: pointer;
 }
 
-#active-player-options button {
+:is(#active-player-options, #boo-bell-options, #game-guy-targets, #duel-opponents, #duel-winners) button {
     display: grid;
     align-content: start;
     grid-template-columns: minmax(0, 1fr);
 }
 
 #active-player-options img,
+#boo-bell-options img,
+#game-guy-targets img,
+#duel-opponents img,
+#duel-winners img,
 .chance-reel img {
     width: 100%;
     aspect-ratio: 1;
@@ -1338,6 +1378,7 @@ body:has(#hiddenBlockModal.is-handing-off) #ability-reveal.is-hidden-block-rewar
     content: none;
 }
 
+#dice-event::before,
 :is(#ability-reveal, #star-action).has-fullscreen-rays::before {
     content: "";
     position: fixed;
@@ -1365,6 +1406,7 @@ body:has(#hiddenBlockModal.is-handing-off) #ability-reveal.is-hidden-block-rewar
 }
 
 @media (prefers-reduced-motion: reduce) {
+    #dice-event::before,
     :is(#ability-reveal, #star-action).has-fullscreen-rays::before {
         animation: none;
         transition: none;
@@ -1372,6 +1414,7 @@ body:has(#hiddenBlockModal.is-handing-off) #ability-reveal.is-hidden-block-rewar
     }
 }
 
+#dice-event::before,
 #ability-reveal.has-fullscreen-rays.is-red-space-loss::before {
     background: radial-gradient(
         ellipse at 50% var(--ray-origin-y, 45%),
@@ -1383,6 +1426,7 @@ body:has(#hiddenBlockModal.is-handing-off) #ability-reveal.is-hidden-block-rewar
 }
 
 #ability-reveal.is-red-space-loss #ability-reveal-name {
+    background: transparent;
     color: #fff;
     text-shadow: 0 2px 6px #21050a;
 }
@@ -1446,10 +1490,6 @@ body:has(#hiddenBlockModal.is-handing-off) #ability-reveal.is-hidden-block-rewar
     font-weight: 900;
     line-height: 1;
     -webkit-text-stroke: 0.025em currentColor;
-}
-
-#boo-time-left {
-    font-variant-numeric: tabular-nums;
 }
 
 #boo-board {
@@ -1537,7 +1577,9 @@ body:has(#hiddenBlockModal.is-handing-off) #ability-reveal.is-hidden-block-rewar
     min-height: clamp(168px, 46vw, 245px);
 }
 
-#star-space-track {
+#star-space-track,
+#genie-space-track,
+#boo-bell-track {
     display: grid;
     grid-template-columns: repeat(5, minmax(0, 1fr));
     gap: clamp(4px, 1vw, 10px);
@@ -1546,6 +1588,8 @@ body:has(#hiddenBlockModal.is-handing-off) #ability-reveal.is-hidden-block-rewar
 }
 
 #star-space-track span,
+#genie-space-track > span,
+#boo-bell-track > span,
 #star-winning-space {
     display: grid;
     place-items: center;
@@ -1568,7 +1612,9 @@ body:has(#hiddenBlockModal.is-handing-off) #ability-reveal.is-hidden-block-rewar
     font-size: clamp(2.5rem, 12vw, 4.75rem);
 }
 
-#star-flight {
+#star-flight,
+#genie-flight,
+#boo-bell-flight {
     position: fixed;
     z-index: 2;
     pointer-events: none;
@@ -1576,12 +1622,19 @@ body:has(#hiddenBlockModal.is-handing-off) #ability-reveal.is-hidden-block-rewar
 
 #star-space-track[hidden],
 #star-winning-space[hidden],
-#star-flight[hidden] {
+#star-flight[hidden],
+#genie-flight[hidden],
+#genie-smoke[hidden],
+#blue-lamp-smoke[hidden] {
     display: none;
 }
 
 #snowball-game {
     text-align: center;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+    touch-action: manipulation;
 }
 
 #snowball-instructions,
@@ -1639,4 +1692,361 @@ body:has(#hiddenBlockModal.is-handing-off) #ability-reveal.is-hidden-block-rewar
 
 #snowball-track.was-hit #snowball-player {
     rotate: -15deg;
+}
+
+#item-bag-dialog {
+    width: min(90vw, 370px);
+    text-align: center;
+}
+
+#draw-bag-item {
+    padding: 0;
+    border: 0;
+    background: transparent;
+    cursor: pointer;
+    touch-action: manipulation;
+}
+
+#draw-bag-item img {
+    display: block;
+    width: min(40vw, 170px);
+    aspect-ratio: 1;
+    object-fit: contain;
+    transform-origin: center bottom;
+}
+
+#item-bag-count {
+    margin: 1rem 0 0;
+}
+
+#item-bag-dialog {
+    transition: opacity 180ms ease-out, transform 180ms ease-out;
+}
+
+#item-bag-dialog::backdrop {
+    transition: background-color 180ms ease-out;
+}
+
+body:has(#ability-reveal[open].is-item-bag-reward) #item-bag-dialog {
+    opacity: 0;
+    transform: scale(.72);
+}
+
+body:has(#ability-reveal[open].is-item-bag-reward) #item-bag-dialog::backdrop {
+    background-color: transparent;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    #item-bag-dialog,
+    #item-bag-dialog::backdrop {
+        transition: none;
+    }
+}
+
+#genie-lamp-dialog,
+#star-action.is-blue-lamp {
+    --lamp-dialog-top: clamp(16px, 12dvh, 96px);
+    position: fixed;
+    inset: var(--lamp-dialog-top) 0 auto;
+    margin: 0 auto;
+    max-height: calc(100dvh - var(--lamp-dialog-top) - 12px);
+    text-align: center;
+    overflow: visible;
+}
+
+@media (max-height: 430px) {
+    #genie-lamp-dialog,
+    #star-action.is-blue-lamp {
+        --lamp-dialog-top: 12px;
+        overflow-y: auto;
+    }
+}
+
+#star-action.is-blue-lamp #star-action-stage {
+    min-height: 0;
+}
+
+#star-action.is-blue-lamp #star-winning-space {
+    position: static;
+    translate: none;
+}
+
+#star-action.is-blue-lamp #star-action-stage:has(#star-winning-space:not([hidden])) #draw-star-location {
+    display: none;
+}
+
+#star-action.is-blue-lamp #star-action-result:empty,
+#genie-lamp-dialog:not(:has(#done-genie-lamp:not([hidden]))) .item-dialog-actions {
+    display: none;
+}
+
+.genie-lamp-art {
+    position: relative;
+    width: min(38vw, 164px);
+    margin-inline: auto;
+}
+
+#tap-genie-lamp {
+    display: block;
+    width: 100%;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    touch-action: manipulation;
+    cursor: pointer;
+}
+
+#tap-genie-lamp:disabled {
+    cursor: default;
+}
+
+#genie-lamp-image {
+    display: block;
+    width: 100%;
+    aspect-ratio: 1;
+    object-fit: contain;
+    transform-origin: center bottom;
+}
+
+#genie-smoke,
+#blue-lamp-smoke {
+    z-index: 3;
+    -webkit-mask-image: radial-gradient(ellipse closest-side, #000 58%, rgba(0, 0, 0, .55) 78%, transparent 100%);
+    mask-image: radial-gradient(ellipse closest-side, #000 58%, rgba(0, 0, 0, .55) 78%, transparent 100%);
+    width: clamp(74px, 23vw, 146px);
+    aspect-ratio: 1;
+    pointer-events: none;
+    background:
+        radial-gradient(circle at 24% 60%, #827994 12%, transparent 32%),
+        radial-gradient(circle at 33% 36%, #736786 17%, transparent 36%),
+        radial-gradient(circle at 58% 25%, #625570 15%, transparent 36%),
+        radial-gradient(circle at 64% 58%, #483d59 24%, transparent 51%),
+        radial-gradient(circle at 44% 66%, #41354f 25%, transparent 55%);
+}
+
+#genie-space-track {
+    margin: 1.6rem auto 0;
+}
+
+#genie-space-track[hidden] {
+    display: none;
+}
+
+#genie-lamp-result {
+    line-height: 1.4;
+    margin: .8rem 0 0;
+}
+
+#genie-lamp-result:empty {
+    display: none;
+}
+
+.genie-star-space {
+    position: relative;
+}
+
+.genie-star-icon,
+#genie-landed-character {
+    position: absolute;
+    left: 50%;
+    translate: -50% 0;
+    aspect-ratio: 1;
+    object-fit: contain;
+}
+
+.genie-star-icon {
+    bottom: 7%;
+    width: 55%;
+}
+
+#genie-landed-character {
+    bottom: 47%;
+    width: 76%;
+}
+
+#genie-flight {
+    aspect-ratio: 1;
+    object-fit: contain;
+}
+
+#genie-smoke {
+    position: absolute;
+    left: 20%;
+    top: 36%;
+}
+
+#blue-lamp-smoke {
+    position: fixed;
+}
+
+#boo-bell-launch[hidden],
+#boo-bell-options[hidden],
+#boo-bell-track[hidden],
+#boo-bell-flight[hidden] {
+    display: none;
+}
+
+#boo-bell-portrait {
+    width: min(38vw, 150px);
+    aspect-ratio: 1;
+    object-fit: contain;
+}
+
+#boo-bell-track {
+    margin: 1rem auto 0;
+}
+
+.boo-bell-landing {
+    position: relative;
+}
+
+#boo-bell-recipient,
+#boo-bell-landed {
+    position: absolute;
+    bottom: 33%;
+    width: 60%;
+    aspect-ratio: 1;
+    object-fit: contain;
+}
+
+#boo-bell-recipient { right: 0; }
+#boo-bell-landed { left: 0; }
+
+#boo-bell-flight {
+    aspect-ratio: 1;
+    object-fit: contain;
+}
+
+#duel-winners {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: min(100%, 360px);
+    margin-inline: auto;
+}
+
+#duel-opponents[hidden],
+#duel-winners[hidden],
+#cancel-duel[hidden] {
+    display: none;
+}
+
+.coin-wheel[hidden],
+#duel-wager-limit:empty {
+    display: none;
+}
+
+#boo-spray-dialog {
+    width: min(90vw, 490px);
+    overflow: visible;
+}
+
+#boo-spray-stage {
+    display: flex;
+    align-items: center;
+    justify-content: space-around;
+    gap: 1rem;
+    min-height: min(36vw, 160px);
+}
+
+#boo-spray-stage img {
+    width: min(29vw, 135px);
+    aspect-ratio: 1;
+    object-fit: contain;
+}
+
+#boo-spray-bottle {
+    transform-origin: center bottom;
+}
+
+#boo-spray-target {
+    position: relative;
+    z-index: 1;
+}
+
+#boo-spray-mist {
+    position: fixed;
+    z-index: 2;
+    height: clamp(24px, 9vw, 54px);
+    transform-origin: left center;
+    pointer-events: none;
+    background:
+        radial-gradient(ellipse at 20% 50%, #e2eaf6 4%, transparent 27%),
+        radial-gradient(ellipse at 44% 45%, #b6c3dd 11%, transparent 36%),
+        radial-gradient(ellipse at 67% 57%, #e2eaf6 12%, transparent 42%),
+        radial-gradient(ellipse at 83% 45%, #c4cce4 11%, transparent 34%);
+}
+
+#boo-spray-result {
+    min-height: 1.4em;
+    font-weight: 700;
+}
+
+.warp-reel {
+    width: min(100%, 180px);
+    margin-inline: auto;
+}
+
+#actions-menu .action-choices {
+    gap: clamp(5px, 2vw, 18px);
+}
+
+#actions-menu .action-icon {
+    width: min(100%, 124px);
+    flex: 0 1 124px;
+    min-width: 0;
+    align-content: start;
+}
+
+#game-guy-targets[hidden],
+#game-guy-chests[hidden],
+#game-guy-after-win[hidden] {
+    display: none;
+}
+
+#game-guy-after-win {
+    flex-wrap: wrap;
+}
+
+#last-movement-total {
+    color: #151515;
+    font: 800 clamp(12px, 3.6vw, 36px)/1 system-ui, sans-serif;
+    font-variant-numeric: tabular-nums;
+}
+
+.movement-dice-area {
+    position: relative;
+    width: min(80vmin, 700px);
+    margin: 5% auto;
+}
+
+.movement-dice-area .diceContainer {
+    width: 100%;
+    margin: 0;
+}
+
+#movement-bonus {
+    position: absolute;
+    /* Center the indicators on the upper-right edge of the dice circle. */
+    inset: 14.645% auto auto 85.355%;
+    transform: translate(-50%, -50%);
+    z-index: 1;
+    display: flex;
+    gap: .25rem;
+    pointer-events: none;
+}
+
+#movement-bonus img {
+    width: clamp(48px, 12vmin, 112.5px);
+    aspect-ratio: 1;
+    object-fit: contain;
+    filter: drop-shadow(0 2px 3px #0005);
+}
+
+#movement-bonus[hidden],
+#movement-bonus img[hidden] {
+    display: none;
+}
+
+#ability-reveal.is-movement-boost #ability-reveal-name {
+    position: absolute;
+    clip-path: inset(50%);
 }

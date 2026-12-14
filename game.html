@@ -58,8 +58,38 @@
                 <button type="button" id="open-boo-action" class="action-icon">
                     <img src="images/spaces/spaces_boo.png" alt="">Boo
                 </button>
+                <button type="button" id="open-game-guy" class="action-icon">
+                    <img src="images/game_guy.png" alt="">Game Guy
+                </button>
             </div>
             <form method="dialog" class="item-dialog-actions"><button>Close</button></form>
+        </dialog>
+
+        <dialog id="game-guy-target-dialog" class="item-dialog action-dialog" aria-labelledby="game-guy-target-title">
+            <h3 id="game-guy-target-title">Game Guy Coin</h3>
+            <p id="game-guy-target-message" role="status"></p>
+            <div id="game-guy-targets"></div>
+            <div class="item-dialog-actions">
+                <button type="button" id="game-guy-send" hidden>Confirm</button>
+                <form method="dialog"><button id="game-guy-target-close">Cancel</button></form>
+            </div>
+        </dialog>
+
+        <dialog id="game-guy-game" class="item-dialog action-dialog" aria-labelledby="game-guy-title">
+            <h3 id="game-guy-title">Game Guy</h3>
+            <p id="game-guy-message" role="status"></p>
+            <div id="game-guy-chests" class="action-choices">
+                <button type="button" class="action-icon" data-chest="0" aria-label="Open left chest">
+                    <img src="images/items/plunder_chest.png" alt="">
+                </button>
+                <button type="button" class="action-icon" data-chest="1" aria-label="Open right chest">
+                    <img src="images/items/plunder_chest.png" alt="">
+                </button>
+            </div>
+            <div id="game-guy-after-win" class="item-dialog-actions" hidden>
+                <button type="button" id="game-guy-keep">Keep Coins</button>
+                <button type="button" id="game-guy-double">Double or Nothing</button>
+            </div>
         </dialog>
 
         <dialog id="star-action" class="item-dialog action-dialog" aria-labelledby="star-action-title">
@@ -72,6 +102,7 @@
                 <div id="star-space-track" aria-hidden="true" hidden></div>
                 <div id="star-winning-space" aria-hidden="true" hidden></div>
                 <img id="star-flight" src="images/star.svg" alt="" hidden>
+                <span id="blue-lamp-smoke" aria-hidden="true" hidden></span>
             </div>
             <p id="star-action-result" role="status"></p>
             <form method="dialog" class="item-dialog-actions"><button id="close-star-action">Done</button></form>
@@ -81,7 +112,6 @@
             <h3 id="boo-action-title">Boo</h3>
             <p id="boo-action-hint">Tap white Boo fast to save coins. Avoid red Boo!</p>
             <div id="boo-action-status" role="status"></div>
-            <p id="boo-time-left" aria-hidden="true" hidden></p>
             <div id="boo-board" hidden>
                 <button type="button" class="boo-target" id="boo-target" aria-label="White Boo">
                     <img src="images/boo_char_select.png" alt="">
@@ -112,6 +142,18 @@
             <form method="dialog" class="item-dialog-actions">
                 <button type="submit" disabled>Confirm players</button>
             </form>
+        </dialog>
+
+        <dialog id="warp-block-dialog" class="item-dialog action-dialog" aria-labelledby="warp-block-title">
+            <h3 id="warp-block-title">Warp Block</h3>
+            <p id="warp-block-status" role="status"></p>
+            <div class="chance-reel warp-reel" data-role="character">
+                <button type="button" aria-label="Stop the character reel" disabled>
+                    <img alt="" hidden>
+                </button>
+                <span class="chance-reel-result"></span>
+            </div>
+            <div class="item-dialog-actions"><button type="button" id="done-warp-block" hidden>Done</button></div>
         </dialog>
 
         <dialog id="chance-time" class="item-dialog" aria-labelledby="chance-time-title">
@@ -147,7 +189,7 @@
 
         <dialog id="bank-payout" class="item-dialog" aria-labelledby="bank-payout-title">
             <h3 id="bank-payout-title">How many coins did you receive from the bank?</h3>
-            <div id="bank-coin-wheel" tabindex="0" role="listbox" aria-label="Coins received" autofocus></div>
+            <div id="bank-coin-wheel" class="coin-wheel" tabindex="0" role="listbox" aria-label="Coins received" autofocus></div>
             <form method="dialog" class="item-dialog-actions">
                 <button type="submit">Accept</button>
             </form>
@@ -159,6 +201,92 @@
             <form method="dialog" class="item-dialog-actions">
                 <button type="submit" autofocus>Cancel</button>
             </form>
+        </dialog>
+        <dialog id="boo-spray-dialog" class="item-dialog action-dialog" aria-labelledby="boo-spray-title">
+            <h3 id="boo-spray-title">Boo Spray</h3>
+            <div id="boo-spray-stage">
+                <img id="boo-spray-bottle" src="images/items/boo_spray_blank.png" alt="Boo Spray bottle">
+                <span id="boo-spray-mist" aria-hidden="true" hidden></span>
+                <img id="boo-spray-target" src="images/boo_main_img.png" alt="Boo">
+            </div>
+            <p id="boo-spray-result" role="status"></p>
+            <div class="item-dialog-actions"><button type="button" id="done-boo-spray" hidden>Done</button></div>
+        </dialog>
+
+        <dialog id="dueling-glove-dialog" class="item-dialog action-dialog" aria-labelledby="duel-title">
+            <h3 id="duel-title">Dueling Glove</h3>
+            <p id="duel-message" role="status"></p>
+            <div id="duel-opponents"></div>
+            <form id="duel-wager-form" hidden>
+                <div id="duel-coin-wheel" class="coin-wheel" tabindex="0" role="listbox" aria-label="Coins to wager"></div>
+                <p id="duel-wager-limit" role="status"></p>
+                <div class="item-dialog-actions"><button id="confirm-duel-wager" type="submit" disabled>Confirm Wager</button></div>
+            </form>
+            <div id="duel-winners" hidden></div>
+            <form method="dialog" class="item-dialog-actions" id="cancel-duel"><button>Cancel</button></form>
+        </dialog>
+
+        <dialog id="boo-bell-dialog" class="item-dialog action-dialog" aria-labelledby="boo-bell-title">
+            <h3 id="boo-bell-title">Boo Bell</h3>
+            <p id="boo-bell-message" role="status">Tap the bell to send Boo to another player.</p>
+            <button type="button" id="boo-bell-launch" class="action-icon" aria-label="Ring the Boo Bell">
+                <img src="images/items/boo_bell_blank.png" alt="">
+            </button>
+            <div id="boo-bell-options" hidden></div>
+            <img id="boo-bell-portrait" alt="" hidden>
+            <div id="boo-bell-track" aria-hidden="true" hidden>
+                <span></span><span></span>
+                <span class="boo-bell-landing">
+                    <img id="boo-bell-recipient" alt="">
+                    <img id="boo-bell-landed" src="images/boo_char_select.png" alt="">
+                </span>
+                <span></span><span></span>
+            </div>
+            <img id="boo-bell-flight" src="images/boo_char_select.png" alt="" hidden>
+            <div class="item-dialog-actions">
+                <button type="button" id="send-boo-bell" hidden>Send</button>
+                <form method="dialog"><button id="close-boo-bell">Cancel</button></form>
+            </div>
+        </dialog>
+
+        <dialog id="genie-lamp-confirm" class="item-dialog action-dialog" aria-labelledby="genie-confirm-title" aria-describedby="genie-confirm-message">
+            <h3 id="genie-confirm-title">Use the Genie Lamp?</h3>
+            <p id="genie-confirm-message">A star costs 20 coins. You can still use the lamp to travel there.</p>
+            <form method="dialog" class="item-dialog-actions">
+                <button type="submit" value="cancel" autofocus>Cancel</button>
+                <button type="submit" value="travel">Use Lamp</button>
+            </form>
+        </dialog>
+
+        <dialog id="genie-lamp-dialog" class="item-dialog" aria-labelledby="genie-lamp-title">
+            <h3 id="genie-lamp-title">Genie Lamp</h3>
+            <div class="genie-lamp-art">
+                <button type="button" id="tap-genie-lamp" aria-label="Tap the Genie Lamp to travel to the Star Space">
+                    <img id="genie-lamp-image" src="images/items/lamp_genie_blank.png" alt="">
+                </button>
+                <span id="genie-smoke" aria-hidden="true" hidden></span>
+            </div>
+            <div id="genie-space-track" aria-hidden="true" hidden>
+                <span></span>
+                <span></span>
+                <span class="genie-star-space">
+                    <img class="genie-star-icon" src="images/star.svg" alt="">
+                    <img id="genie-landed-character" alt="">
+                </span>
+                <span></span>
+                <span></span>
+            </div>
+            <img id="genie-flight" alt="" hidden>
+            <p id="genie-lamp-result" role="status"></p>
+            <div class="item-dialog-actions"><button id="done-genie-lamp" type="button" hidden>Done</button></div>
+        </dialog>
+
+        <dialog id="item-bag-dialog" class="item-dialog" aria-labelledby="item-bag-title" aria-describedby="item-bag-count">
+            <h3 id="item-bag-title">Item Bag</h3>
+            <button type="button" id="draw-bag-item" aria-label="Draw a random item">
+                <img src="images/items/item_bag.png" alt="">
+            </button>
+            <p id="item-bag-count" role="status">Tap the bag for an item. 3 draws left.</p>
         </dialog>
         <dialog id="item-details" class="item-dialog" aria-labelledby="item-name" aria-describedby="item-description">
             <h3 id="item-name"></h3>
@@ -218,6 +346,7 @@
                             <div id="selected-space-container"></div>
                             <div class="last-roll-badge">
                                 <img id="last-movement-roll" alt="" hidden>
+                                <span id="last-movement-total" hidden></span>
                             </div>
                         </div>
                     </div>
@@ -495,11 +624,17 @@
                 </div>
             </div>
 <!--******************** Dice Container ********************-->
-        <div class="diceContainer">
-<!--******************** Dice Thumbnails ********************-->
-            <div id="diceThumbnailContainer"></div>
-            <div class="dice-wrapper">
-                <img src="" id="die-0" alt="Dice Image">
+        <div class="movement-dice-area">
+            <div class="diceContainer">
+    <!--******************** Dice Thumbnails ********************-->
+                <div id="diceThumbnailContainer"></div>
+                <div class="dice-wrapper">
+                    <img src="" id="die-0" alt="Dice Image">
+                </div>
+            </div>
+            <div id="movement-bonus" role="status" hidden>
+                <img id="pending-red-mushroom" src="images/items/mushroom_red_blank.png" alt="" hidden>
+                <img id="pending-gold-mushroom" src="images/items/mushroom_gold_blank.png" alt="" hidden>
             </div>
         </div>
 <!-- ******************** Dice Images Container ******************** -->
