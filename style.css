@@ -1565,7 +1565,8 @@ body:has(#hiddenBlockModal.is-handing-off) #ability-reveal.is-hidden-block-rewar
     #boo-action::before { transition: none; }
 }
 
-#open-actions {
+#open-actions,
+#open-map {
     border: 0;
     cursor: pointer;
 }
@@ -1597,6 +1598,7 @@ body:has(#hiddenBlockModal.is-handing-off) #ability-reveal.is-hidden-block-rewar
 }
 
 #star-space-track span,
+#star-winning-space.has-two-stars > span,
 #genie-space-track > span,
 #boo-bell-track > span,
 #star-winning-space {
@@ -1622,6 +1624,7 @@ body:has(#hiddenBlockModal.is-handing-off) #ability-reveal.is-hidden-block-rewar
 }
 
 #star-flight,
+.blue-lamp-star-flight,
 #genie-flight,
 #boo-bell-flight {
     position: fixed;
@@ -2152,4 +2155,47 @@ body:has(#ability-reveal[open].is-item-bag-reward) #item-bag-dialog::backdrop {
     #ice-pond-shards img {
         opacity: 0;
     }
+}
+
+.game-bottom-actions > .button {
+    width: 28vw;
+    font-size: clamp(.875rem, 4.5vw, 2rem);
+    padding: 0 4px;
+}
+
+#board-map {
+    width: min(94vw, 960px);
+}
+
+#board-map figure {
+    margin: 0;
+}
+
+#board-map img {
+    display: block;
+    width: 100%;
+    height: auto;
+}
+
+#board-map figcaption {
+    margin: .5rem 0;
+    font-size: .875rem;
+}
+
+#blue-lamp-count[hidden],
+#star-action-stage[hidden] {
+    display: none;
+}
+
+#star-winning-space.has-two-stars {
+    width: min(100%, 340px);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    aspect-ratio: auto;
+    background: none;
+    font-size: clamp(1.8rem, 9vw, 3.6rem);
+}
+
+#star-winning-space.has-two-stars > span {
+    width: 100%;
 }

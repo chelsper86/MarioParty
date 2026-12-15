@@ -21,6 +21,7 @@ const FINAL_TURNS = 5;
 const MAX_COINS = 999;
 const COIN_ICON = 'images/coin.svg';
 const RED_COIN_ICON = 'images/redCoin.svg';
+const BOO_BELL_GHOST_IMAGE = 'images/boo_blank.png';
 let currentTurn = 0;
 let movementPending = false;
 let activePlayers = [];
@@ -592,6 +593,12 @@ snowButton.addEventListener('click', () => {
 });
 
 // Function to toggle mute state
+function preloadGameAudio(audio) {
+    audio.preload = 'auto';
+    audio.load();
+    return audio;
+}
+
 function toggleMute() {
     var audio = document.getElementById("diceAudio");
     var muteIcon = document.getElementById("muteIcon");
@@ -1111,12 +1118,9 @@ const icePond = document.getElementById('ice-pond');
 const testIce = document.getElementById('test-ice');
 const iceShards = document.getElementById('ice-pond-shards');
 const iceStatus = document.getElementById('ice-pond-status');
-const iceShakeAudio = new Audio('audio/ice_shake.mp3');
-const iceBreakAudio = new Audio('audio/ice_break.mp3');
-iceShakeAudio.preload = iceBreakAudio.preload = 'auto';
+const iceShakeAudio = preloadGameAudio(new Audio('audio/ice_shake.mp3'));
+const iceBreakAudio = preloadGameAudio(new Audio('audio/ice_break.mp3'));
 iceShakeAudio.loop = true;
-iceShakeAudio.load();
-iceBreakAudio.load();
 let iceShakeTimer = null;
 let iceAudioStart = null;
 
@@ -1193,6 +1197,9 @@ const starDraw = document.getElementById('draw-star-location');
 const starResult = document.getElementById('star-action-result');
 const starHint = document.getElementById('star-action-hint');
 const starTrack = document.getElementById('star-space-track');
+const starStage = document.getElementById('star-action-stage');
+const blueLampCountOptions = document.getElementById('blue-lamp-count');
+let blueLampStarCount = 1;
 const starWinner = document.getElementById('star-winning-space');
 const starFlight = document.getElementById('star-flight');
 const starDrawImage = starDraw.querySelector('img');
@@ -1229,6 +1236,10 @@ document.getElementById('open-actions').addEventListener('click', () => {
 
 function openStarAction(fromBlueLamp = false) {
     starFromBlueLamp = fromBlueLamp;
+    blueLampStarCount = 1;
+    blueLampCountOptions.hidden = !fromBlueLamp;
+    starStage.hidden = fromBlueLamp;
+    starWinner.classList.remove('has-two-stars');
     starAction.classList.toggle('is-blue-lamp', fromBlueLamp);
     starHint.style.visibility = '';
     starActionTitle.textContent = fromBlueLamp ? 'Blue Lamp' : 'Star Space';
@@ -1237,19 +1248,34 @@ function openStarAction(fromBlueLamp = false) {
     starDraw.disabled = false;
     starDraw.style.visibility = '';
     starDraw.setAttribute('aria-label', fromBlueLamp ? 'Tap the Blue Lamp to move the star' : 'Reveal the next star space');
-    starHint.textContent = fromBlueLamp ? 'Tap the lamp to move the star!' : 'Tap the star to reveal its next blue space.';
+    starHint.textContent = fromBlueLamp ? 'How many stars need to move?' : 'Tap the star to reveal its next blue space.';
     starTrack.hidden = true;
     starWinner.hidden = true;
     starFlight.hidden = true;
     starResult.textContent = '';
     closeStar.disabled = fromBlueLamp;
     starAction.showModal();
-    starDraw.focus();
+    if (fromBlueLamp) blueLampCountOptions.querySelector('button').focus();
+    else starDraw.focus();
 }
+
+blueLampCountOptions.addEventListener('click', event => {
+    const choice = event.target.closest('[data-star-count]');
+    if (!choice || blueLampCountOptions.hidden) return;
+    blueLampStarCount = Number(choice.dataset.starCount);
+    blueLampCountOptions.hidden = true;
+    starStage.hidden = false;
+    starHint.textContent = blueLampStarCount === 2 ? 'Tap the lamp to move both stars!' : 'Tap the lamp to move the star!';
+    starDraw.focus();
+});
 
 document.getElementById('open-star-action').addEventListener('click', () => {
     actionsMenu.close();
     openStarAction();
+});
+
+starAction.addEventListener('close', () => {
+    if (starFromBlueLamp) blueLampMusic.fadeOut();
 });
 
 starAction.addEventListener('cancel', event => {
@@ -1291,16 +1317,37 @@ function animateBoardArc(image, start, landing, endScale = .38) {
     return image.animate(arc, { duration: 1050, easing: 'ease-in-out', fill: 'forwards' }).finished;
 }
 
+function chooseStarSpaces(count) {
+    const boardSize = 52;
+    const minimumGap = 11;
+    const first = 1 + Math.floor(Math.random() * boardSize);
+    if (count === 1) return [first];
+
+    // Keep the minimum separation even across the boundary between spaces 52 and 1.
+    const offset = minimumGap + Math.floor(Math.random() * (boardSize - 2 * minimumGap + 1));
+    return [first, (first - 1 + offset) % boardSize + 1];
+}
+
 starDraw.addEventListener('click', async () => {
-    if (starDraw.disabled) return;
+    if (starDraw.disabled || starStage.hidden) return;
     starAnimating = true;
     starDraw.disabled = true;
     closeStar.disabled = true;
 
-    const nextSpace = 1 + Math.floor(Math.random() * 52);
-    const firstSpace = Math.min(48, Math.max(1, nextSpace - 2));
-    const tiles = Array.from({ length: 5 }, () => document.createElement('span'));
-    const landingTile = tiles[nextSpace - firstSpace];
+    const spaces = chooseStarSpaces(blueLampStarCount);
+    const tracks = spaces.map(space => {
+        const firstSpace = Math.min(48, Math.max(1, space - 2));
+        const tiles = Array.from({ length: 5 }, () => document.createElement('span'));
+        return { tiles, landingTile: tiles[space - firstSpace] };
+    });
+    const flights = [starFlight];
+    if (spaces.length === 2) {
+        const secondFlight = starFlight.cloneNode();
+        secondFlight.removeAttribute('id');
+        secondFlight.classList.add('blue-lamp-star-flight');
+        starStage.append(secondFlight);
+        flights.push(secondFlight);
+    }
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
     try {
@@ -1320,45 +1367,57 @@ starDraw.addEventListener('click', async () => {
                 height: size
             };
         }
-        starTrack.replaceChildren(...tiles);
+        starTrack.replaceChildren(...tracks.flatMap(track => track.tiles));
         starTrack.hidden = false;
-        const landing = landingTile.getBoundingClientRect();
+        const landings = tracks.map(track => track.landingTile.getBoundingClientRect());
         if (!starFromBlueLamp) starDraw.style.visibility = 'hidden';
 
         if (!reducedMotion) {
             starTrack.animate([{ opacity: 0 }, { opacity: 0, offset: .24 }, { opacity: 1 }], 700);
-            await animateBoardArc(starFlight, start, landing);
-            landingTile.textContent = nextSpace;
-            landingTile.classList.add('is-star-landing');
+            await Promise.all(flights.map((flight, index) => animateBoardArc(flight, start, landings[index])));
+            tracks.forEach(({ landingTile }, index) => {
+                landingTile.textContent = spaces[index];
+                landingTile.classList.add('is-star-landing');
+            });
             await actionDelay(240);
-            starFlight.getAnimations().forEach(animation => animation.cancel());
+            flights.forEach(flight => flight.getAnimations().forEach(animation => animation.cancel()));
         }
 
-        starFlight.hidden = true;
+        flights.forEach(flight => { flight.hidden = true; });
         starTrack.hidden = true;
         starDraw.style.visibility = 'hidden';
-        starWinner.textContent = nextSpace;
+        const resultTiles = spaces.length === 1 ? [starWinner] : spaces.map(() => document.createElement('span'));
+        if (spaces.length === 2) {
+            starWinner.classList.add('has-two-stars');
+            starWinner.replaceChildren(...resultTiles);
+        }
+        resultTiles.forEach((tile, index) => { tile.textContent = spaces[index]; });
         starWinner.hidden = false;
         const winner = starWinner.getBoundingClientRect();
         starAction.style.setProperty('--ray-origin-y', `${(winner.top + winner.height / 2) / window.innerHeight * 100}%`);
         starAction.classList.add('has-fullscreen-rays');
         if (!reducedMotion) {
-            const x = landing.left + landing.width / 2 - winner.left - winner.width / 2;
-            const y = landing.top + landing.height / 2 - winner.top - winner.height / 2;
-            starWinner.animate([
-                { transform: `translate(${x}px, ${y}px) scale(${landing.width / winner.width})` },
-                { transform: 'translate(0, 0) scale(1)' }
-            ], { duration: 520, easing: 'cubic-bezier(.2,.75,.25,1)' });
+            resultTiles.forEach((tile, index) => {
+                const landing = landings[index];
+                const target = tile.getBoundingClientRect();
+                const x = landing.left + landing.width / 2 - target.left - target.width / 2;
+                const y = landing.top + landing.height / 2 - target.top - target.height / 2;
+                tile.animate([
+                    { transform: `translate(${x}px, ${y}px) scale(${landing.width / target.width})` },
+                    { transform: 'translate(0, 0) scale(1)' }
+                ], { duration: 520, easing: 'cubic-bezier(.2,.75,.25,1)' });
+            });
         }
-        starHint.textContent = 'Next star location';
+        starHint.textContent = spaces.length === 1 ? 'Next star location' : 'Next star locations';
         starHint.style.visibility = '';
-        starResult.textContent = `Blue space #${nextSpace}`;
+        starResult.textContent = spaces.map(space => `Blue space #${space}`).join(' and ');
     } finally {
         if (starFromBlueLamp && blueLampSmoke) {
             blueLampSmoke.hidden = true;
             blueLampSmoke.getAnimations().forEach(animation => animation.cancel());
         }
         starFlight.hidden = true;
+        flights[1]?.remove();
         starAnimating = false;
         closeStar.disabled = false;
         closeStar.focus();
@@ -1391,7 +1450,10 @@ document.getElementById('open-boo-action').addEventListener('click', () => {
     actionsMenu.close();
     resetBooMenu();
     booAction.showModal();
+    booMusic.start();
 });
+
+booAction.addEventListener('close', () => booMusic.fadeOut());
 
 booAction.addEventListener('cancel', event => {
     if (booBusy || (doneBoo && !doneBoo.hidden)) event.preventDefault();
@@ -1430,8 +1492,7 @@ function booCoinCharge(hits) {
     return 25;
 }
 
-const booBellLaugh = new Audio('audio/boo_laugh.mp3');
-booBellLaugh.preload = 'auto';
+const booBellLaugh = preloadGameAudio(new Audio('audio/boo_laugh.mp3'));
 booBellLaugh.volume = .75;
 
 function playBooLaugh() {
@@ -1497,7 +1558,7 @@ function playBooCountdownTone(isGo = false) {
         tone.type = 'sine';
         tone.frequency.setValueAtTime(isGo ? 880 : 440, start);
         volume.gain.setValueAtTime(.001, start);
-        volume.gain.exponentialRampToValueAtTime(.475, start + .012);
+        volume.gain.exponentialRampToValueAtTime(.95, start + .012);
         volume.gain.exponentialRampToValueAtTime(.001, start + duration - .008);
         tone.connect(volume);
         volume.connect(context.destination);
@@ -1521,7 +1582,7 @@ function playBooTapSound(correct) {
         tone.frequency.setValueAtTime(correct ? 520 : 340, start);
         tone.frequency.exponentialRampToValueAtTime(correct ? 780 : 205, start + (correct ? .055 : .065));
         volume.gain.setValueAtTime(.001, start);
-        volume.gain.exponentialRampToValueAtTime(correct ? .275 : .625, start + .008);
+        volume.gain.exponentialRampToValueAtTime(correct ? .55 : .95, start + .008);
         volume.gain.exponentialRampToValueAtTime(.001, start + (correct ? .065 : .08));
         tone.connect(volume);
         volume.connect(context.destination);
@@ -1609,6 +1670,7 @@ async function playBooRound(practice) {
             return;
         }
 
+        await booMusic.fadeOut();
         booAction.close();
         const counter = document.getElementById('coin_drop_down');
         const balance = Number(counter.value);
@@ -1697,6 +1759,76 @@ const chanceGiftNames = {
 const chanceDialog = document.getElementById('chance-time');
 const chanceStatus = document.getElementById('chance-time-status');
 const chanceDone = document.getElementById('chance-time-done');
+const diceSound = preloadGameAudio(document.getElementById('diceAudio'));
+const coinImpactAudio = preloadGameAudio(new Audio('audio/coin_sound_best.mp3'));
+const chanceMusic = createLoopingMusic('audio/chance_time_music.mp3');
+const booMusic = createLoopingMusic('audio/boo_music.mp3');
+const bowserDiceMusic = createLoopingMusic('audio/koopa_event_music.mp3');
+const shopDiceMusic = createLoopingMusic('audio/shop_music.mp3');
+const battleMusic = createLoopingMusic('audio/battle_music.mp3');
+const genieLampMusic = createLoopingMusic('audio/genie_lamp_music.mp3');
+const blueLampMusic = createLoopingMusic('audio/blue_lamp_music.mp3');
+
+function createLoopingMusic(path) {
+    const audio = preloadGameAudio(new Audio(path));
+    audio.loop = true;
+    const volume = .55;
+    let gain;
+    let fade;
+
+    diceSound.addEventListener('volumechange', () => {
+        audio.muted = diceSound.muted;
+    });
+
+    function setVolume(value) {
+        if (gain) gain.gain.value = value;
+        else audio.volume = value;
+    }
+
+    return {
+        get playing() {
+            return !audio.paused && !fade;
+        },
+        start() {
+            fade?.finish();
+            audio.muted = diceSound.muted;
+            // Keep direct audio playback when opening the game from disk.
+            const context = location.protocol === 'file:' ? null : getGameAudioContext();
+            if (context && !gain) {
+                gain = context.createGain();
+                context.createMediaElementSource(audio).connect(gain).connect(context.destination);
+                audio.volume = 1;
+            }
+            if (context?.state === 'suspended') context.resume().catch(() => {});
+            setVolume(volume);
+            audio.currentTime = 0;
+            audio.play().catch(() => {});
+        },
+        fadeOut() {
+            if (fade) return fade.done;
+            if (audio.paused) return Promise.resolve();
+            const start = performance.now();
+            let resolve;
+            const done = new Promise(finish => { resolve = finish; });
+            const timer = setInterval(() => {
+                const remaining = Math.max(0, 1 - (performance.now() - start) / 700);
+                setVolume(volume * remaining);
+                if (remaining === 0) fade.finish();
+            }, 25);
+            fade = {
+                done,
+                finish() {
+                    clearInterval(timer);
+                    audio.pause();
+                    fade = null;
+                    resolve();
+                }
+            };
+            return done;
+        }
+    };
+}
+
 const chanceReels = Array.from(chanceDialog.querySelectorAll('.chance-reel'));
 
 chanceDialog.addEventListener('cancel', event => event.preventDefault());
@@ -1748,6 +1880,15 @@ function spinChanceReel(reel, entries, status = chanceStatus) {
 }
 
 async function playChanceTime() {
+    chanceMusic.start();
+    try {
+        await runChanceTime();
+    } finally {
+        chanceMusic.fadeOut();
+    }
+}
+
+async function runChanceTime() {
     if (activePlayers.length < 2) await selectActivePlayers();
     const players = activePlayers.map(id => chancePlayers[id]);
     const gifts = chanceDice.map(id => ({
@@ -1983,13 +2124,14 @@ function rollCharacter() {
 }
 
 function rollLuckySpace() {
-    rollItemOrCoinDice(diceLucky, diceLuckySpaceImages, luckyCoinAmounts);
+    rollItemOrCoinDice(diceLucky, diceLuckySpaceImages, luckyCoinAmounts, shopDiceMusic);
 }
 
-function rollItemOrCoinDice(outcomes, images, coinAmounts = {}) {
+function rollItemOrCoinDice(outcomes, images, coinAmounts = {}, music = null) {
     if (rewardRollPending || abilityReveal.open || diceEvent.open) return;
 
     rewardRollPending = true;
+    if (music && !music.playing) music.start();
     shakeDice();
     setTimeout(async () => {
         try {
@@ -2012,17 +2154,18 @@ function rollItemOrCoinDice(outcomes, images, coinAmounts = {}) {
             const item = result === 'Cursed Mushroom' ? 'Poison Mushroom' : result;
             await revealItemReward(item, { image, name: result });
         } finally {
+            music?.fadeOut();
             rewardRollPending = false;
         }
     }, 1250);
 }
 
 function rollToadShopDice() {
-    rollItemOrCoinDice(toadShopDice, diceToadShopImages);
+    rollItemOrCoinDice(toadShopDice, diceToadShopImages, undefined, shopDiceMusic);
 }
 
 function rollBowserShopDice() {
-    rollItemOrCoinDice(bowserShopDice, diceBowserShopImages);
+    rollItemOrCoinDice(bowserShopDice, diceBowserShopImages, undefined, shopDiceMusic);
 }
 
 function rollCursedDice() {
@@ -2064,6 +2207,7 @@ diceEvent.addEventListener('click', event => {
     diceEvent.close();
 });
 diceEvent.addEventListener('cancel', event => event.preventDefault());
+diceEvent.addEventListener('close', () => bowserDiceMusic.fadeOut());
 
 function showDiceEvent(image, { name, description }) {
     document.getElementById('dice-event-image').src = image;
@@ -2076,6 +2220,7 @@ function rollBowserOutcome(outcomes, images) {
     if (rewardRollPending || abilityReveal.open || diceEvent.open) return;
 
     rewardRollPending = true;
+    if (!bowserDiceMusic.playing) bowserDiceMusic.start();
     shakeDice();
     setTimeout(async () => {
         try {
@@ -2097,9 +2242,11 @@ function rollBowserOutcome(outcomes, images) {
             await revealCounterChange(counter, amount, {
                 image,
                 name: `${amount > 0 ? '+' : '\u2212'}${Math.abs(amount)} ${unit}`,
-                redSpaceLoss: amount < 0
+                redSpaceLoss: amount < 0,
+                onSettle: () => bowserDiceMusic.fadeOut()
             });
         } finally {
+            if (!diceEvent.open) bowserDiceMusic.fadeOut();
             rewardRollPending = false;
         }
     }, 1250);
@@ -2129,16 +2276,75 @@ function rollMiniDice() {
     rollMovementDice(6, value => miniDiceImages[value - 1]);
 }
 
+function splitBattlePot(total) {
+    const first = Math.round(total * .8 / COIN_WHEEL_STEP) * COIN_WHEEL_STEP;
+    return { first, second: total - first };
+}
+
+function showBattlePayout(image, contribution) {
+    const dialog = document.getElementById('battle-payout');
+    const face = document.getElementById('battle-payout-face');
+    const instructions = document.getElementById('battle-payout-instructions');
+    const wheel = document.getElementById('battle-coin-wheel');
+    const result = document.getElementById('battle-payout-result');
+    const next = document.getElementById('battle-payout-next');
+    const done = document.getElementById('battle-payout-done');
+    const handlers = new AbortController();
+    const listen = { signal: handlers.signal };
+
+    face.src = image;
+    face.alt = `Battle Dice rolled ${contribution} coins`;
+    instructions.textContent = `Have each player subtract ${contribution} coins from their total, then select the combined amount they contributed.`;
+    wheel.hidden = false;
+    next.hidden = false;
+    done.hidden = true;
+    result.textContent = '';
+    dialog.addEventListener('cancel', event => event.preventDefault(), listen);
+    dialog.showModal();
+
+    const pot = setupCoinWheel(wheel, 0, contribution * Object.keys(chancePlayers).length, handlers.signal);
+    next.addEventListener('click', () => {
+        const total = pot.read();
+        const { first, second } = splitBattlePot(total);
+        instructions.textContent = '';
+        const payouts = [['Battle Pot', total], ['1st Place', first], ['2nd Place', second]];
+        payouts.forEach(([label, coins], index) => {
+            const heading = document.createElement('strong');
+            heading.textContent = `${label}: `;
+            if (index > 0) result.append(document.createElement('br'));
+            result.append(heading, `${coins} coins`);
+        });
+        wheel.hidden = true;
+        next.hidden = true;
+        done.hidden = false;
+        done.focus();
+    }, listen);
+
+    return new Promise(resolve => {
+        dialog.addEventListener('close', () => {
+            handlers.abort();
+            resolve();
+        }, { once: true });
+    });
+}
+
 function rollBattleDice() {
+    if (rewardRollPending) return;
+    rewardRollPending = true;
+    if (!battleMusic.playing) battleMusic.start();
     shakeDice();
-    setTimeout(function () {
-        let randomIndex = Math.floor(Math.random() * battleDice.length);
-        let selectedBattle = battleDice[randomIndex];
-        console.log(selectedBattle);
-        // Set the dice image source
-        document.querySelector("#die-0").setAttribute("src", battleDiceImages[selectedBattle]);
-        // Make the dice image visible
-        document.querySelector("#die-0").style.visibility = "visible";
+    setTimeout(async () => {
+        try {
+            const index = Math.floor(Math.random() * battleDice.length);
+            const image = battleDiceImages[battleDice[index]];
+            const die = document.getElementById('die-0');
+            die.src = image;
+            die.style.visibility = 'visible';
+            await showBattlePayout(image, (index + 1) * COIN_WHEEL_STEP);
+        } finally {
+            battleMusic.fadeOut();
+            rewardRollPending = false;
+        }
     }, 1250);
 }
 
@@ -2240,6 +2446,7 @@ const gameImageSources = new Set([
     ...Object.values(battleDiceImages),
     ...Object.values(itemImages),
     'images/items/lamp_blue_blank.png',
+    BOO_BELL_GHOST_IMAGE,
     ...spaceImages,
     ...movementBadgeImages.slice(1),
     ...Object.keys(abilities).map(id => `images/abilities/${id}.png`),
@@ -2274,6 +2481,10 @@ function updateCounterBy(counter, amount) {
 async function revealCounterChange(counter, amount, reveal) {
     await showRewardReveal({ ...reveal, destination: counter });
 
+    if (counter.id === 'coin_drop_down' && !diceSound.muted) {
+        coinImpactAudio.currentTime = 0;
+        coinImpactAudio.play().catch(() => {});
+    }
     updateCounterBy(counter, amount);
 
     if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
@@ -2376,7 +2587,7 @@ function chooseItemToReplace() {
     });
 }
 
-async function showRewardReveal({ image, name, destination, origin, chooseDestination, revealDuration = 3000, coinLanding = false, redSpaceLoss = false, fromItemBag = false, movementBoost = false }) {
+async function showRewardReveal({ image, name, destination, origin, chooseDestination, onSettle, revealDuration = 3000, coinLanding = false, redSpaceLoss = false, fromItemBag = false, movementBoost = false }) {
     abilityRevealImage.src = image;
     abilityRevealName.textContent = name;
     abilityReveal.classList.toggle('is-hidden-block-reward', Boolean(origin) && !fromItemBag && !movementBoost);
@@ -2409,7 +2620,9 @@ async function showRewardReveal({ image, name, destination, origin, chooseDestin
         }
 
         if (chooseDestination) destination = await chooseDestination();
-        if (!destination || reducedMotion) return;
+        if (!destination) return;
+        onSettle?.();
+        if (reducedMotion) return;
 
         const start = abilityRevealImage.getBoundingClientRect();
         const end = destination.getBoundingClientRect();
@@ -2452,16 +2665,16 @@ const diceOptions = document.getElementById('dice-options');
 // Legacy dice remain available in code but are paused in the manual picker.
 const diceChoices = {
     move: 'Move Dice',
-    lucky: 'Lucky Dice',
-    // character: 'Character Dice',
     cursed: 'Cursed Dice',
-    bowser: 'Bowser Dice',
-    bowserFury: 'Bowser Fury Dice',
+    mini: 'Mini Dice',
+    lucky: 'Lucky Dice',
     toadShop: 'Toad Shop Dice',
     bowserShop: 'Bowser Shop Dice',
-    // block: 'Hidden Block Dice',
-    mini: 'Mini Dice',
+    bowser: 'Bowser Dice',
+    bowserFury: 'Bowser Fury Dice',
     battle: 'Battle Dice',
+    // character: 'Character Dice',
+    // block: 'Hidden Block Dice',
     // chance: 'Chance Dice',
 };
 
@@ -2553,9 +2766,21 @@ async function useCustomMovement(slot, value, selectedImage) {
 }
 
 function setRollType(value) {
+    const wasBattleDice = rollType === 'battle';
+    const wasBowserDice = rollType === 'bowser' || rollType === 'bowserFury';
+    const shopMusicDice = ['lucky', 'toadShop', 'bowserShop'];
+    const wasShopMusicDice = shopMusicDice.includes(rollType);
+    const isShopMusicDice = shopMusicDice.includes(value);
+    const isBowserDice = value === 'bowser' || value === 'bowserFury';
     rollType = value;
     renderMovementBonus();
     setDefaultImage();
+    if (value === 'battle' && !wasBattleDice) battleMusic.start();
+    if (value !== 'battle' && wasBattleDice) battleMusic.fadeOut();
+    if (isBowserDice && !wasBowserDice) bowserDiceMusic.start();
+    if (wasBowserDice && !isBowserDice) bowserDiceMusic.fadeOut();
+    if (isShopMusicDice && !wasShopMusicDice) shopDiceMusic.start();
+    if (wasShopMusicDice && !isShopMusicDice) shopDiceMusic.fadeOut();
     // Display all images after changing the roll type
     displayDiceThumbnailImages(getCurrentDiceImages());
 }
@@ -3014,10 +3239,11 @@ async function playGenieLamp(dialog, canBuyStar) {
         result.textContent = canBuyStar
             ? 'Move your piece to the current Star Space.'
             : 'Move your piece to the current Star Space. A star costs 20 coins.';
-        done.textContent = canBuyStar ? 'Continue' : 'Done';
+        done.textContent = 'Done';
         done.hidden = false;
         done.focus();
         await new Promise(resolve => done.addEventListener('click', resolve, { once: true }));
+        genieLampMusic.fadeOut();
 
         if (canBuyStar) {
             dialog.close();
@@ -3138,8 +3364,7 @@ function openDuelingGlove(dialog, slot) {
     opponents.firstElementChild?.focus();
 }
 
-const booBellClip = new Audio('audio/boo_bell.mp3');
-booBellClip.preload = 'auto';
+const booBellClip = preloadGameAudio(new Audio('audio/boo_bell.mp3'));
 
 function ringBooBell(image, reduceMotion) {
     if (!document.getElementById('diceAudio').muted) {
@@ -3168,7 +3393,7 @@ function openBooBell(dialog, slot) {
     const landedBoo = document.getElementById('boo-bell-landed');
     const track = document.getElementById('boo-bell-track');
     const flight = document.getElementById('boo-bell-flight');
-    flight.src = landedBoo.src = characterData.boo.image;
+    flight.src = landedBoo.src = BOO_BELL_GHOST_IMAGE;
     const message = document.getElementById('boo-bell-message');
     const send = document.getElementById('send-boo-bell');
     const close = document.getElementById('close-boo-bell');
@@ -3177,7 +3402,10 @@ function openBooBell(dialog, slot) {
     const listen = { signal: handlers.signal };
     let target;
     let sending = false;
+    let laughTimer;
+    let ghost;
 
+    bellImage.src = 'images/items/boo_bell_blank.png';
     message.textContent = 'Tap the bell to send Boo to another player.';
     launch.hidden = false;
     launch.disabled = false;
@@ -3210,10 +3438,65 @@ function openBooBell(dialog, slot) {
         launch.disabled = true;
         await ringBooBell(bellImage, reduceMotion);
         if (handlers.signal.aborted) return;
+        await actionDelay(1500);
+        if (handlers.signal.aborted) return;
+
+        message.textContent = 'Boo appears!';
+        playBooLaugh();
+        laughTimer = setTimeout(() => {
+            booBellLaugh.pause();
+            laughTimer = null;
+        }, 2000);
+
+        const bounds = bellImage.getBoundingClientRect();
+        ghost = new Image();
+        ghost.src = BOO_BELL_GHOST_IMAGE;
+        ghost.alt = '';
+        Object.assign(ghost.style, {
+            position: 'fixed',
+            left: '50%',
+            top: '50%',
+            translate: '-50% -50%',
+            transform: 'scale(.8)',
+            width: `min(${bounds.width * 4}px, calc(100vw - 16px))`,
+            height: `min(${bounds.height * 4}px, calc(100dvh - 16px))`,
+            objectFit: 'contain',
+            zIndex: '2',
+            pointerEvents: 'none'
+        });
+        dialog.append(ghost);
+
+        let bellFade;
+        if (reduceMotion) {
+            bellImage.style.visibility = 'hidden';
+        } else {
+            bellFade = bellImage.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 2000, fill: 'forwards' });
+            await ghost.animate([{ opacity: 0 }, { opacity: 1 }], 2000).finished;
+        }
+        if (!handlers.signal.aborted) await actionDelay(1000);
+        bellFade?.cancel();
+        if (handlers.signal.aborted) return;
 
         launch.hidden = true;
-        message.textContent = 'Choose a character.';
+        bellImage.style.visibility = '';
+        bellImage.src = BOO_BELL_GHOST_IMAGE;
+        if (reduceMotion) {
+            ghost.remove();
+            ghost = null;
+        }
+        message.textContent = 'Choose a character to send Boo to!';
         options.hidden = false;
+        if (ghost) {
+            options.inert = true;
+            await Promise.all([
+                ghost.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 2000, fill: 'forwards' }).finished,
+                options.animate([{ opacity: 0 }, { opacity: 1 }], 2000).finished
+            ]);
+            ghost.remove();
+            ghost = null;
+            if (handlers.signal.aborted) return;
+            options.inert = false;
+        }
         options.firstElementChild?.focus();
     }, listen);
 
@@ -3258,6 +3541,13 @@ function openBooBell(dialog, slot) {
     }, listen);
     dialog.addEventListener('close', () => {
         handlers.abort();
+        if (laughTimer != null) {
+            clearTimeout(laughTimer);
+            booBellLaugh.pause();
+        }
+        ghost?.remove();
+        bellImage.style.visibility = '';
+        options.inert = false;
         slot.focus();
     }, { once: true });
 
@@ -3444,16 +3734,29 @@ document.getElementById('use-item').addEventListener('click', async () => {
     if ((item === 'Genie Lamp' && !genieDialog) || (item === 'Blue Lamp' && !blueLampSmoke)
         || (item === 'Boo Spray' && !sprayDialog)) return;
     const canBuyStar = genieDialog && Number(document.getElementById('coin_drop_down').value) >= STAR_COST;
-    if (genieDialog && !canBuyStar && !(await confirmGenieTravel())) return;
+    if (genieDialog) {
+        genieLampMusic.start();
+        if (!canBuyStar && !(await confirmGenieTravel())) {
+            genieLampMusic.fadeOut();
+            return;
+        }
+    }
 
     setSlotItem(activeItemSlot, 'Item');
     saveState();
     itemDetails.close();
 
     if (item === 'Koopa Card') await collectBankCoins();
-    else if (genieDialog) await playGenieLamp(genieDialog, canBuyStar);
-    else if (item === 'Blue Lamp') openStarAction(true);
-    else if (sprayDialog) await playBooSpray(sprayDialog);
+    else if (genieDialog) {
+        try {
+            await playGenieLamp(genieDialog, canBuyStar);
+        } finally {
+            genieLampMusic.fadeOut();
+        }
+    } else if (item === 'Blue Lamp') {
+        openStarAction(true);
+        blueLampMusic.start();
+    } else if (sprayDialog) await playBooSpray(sprayDialog);
 });
 
 // Close optional dialogs when their backdrop is clicked.

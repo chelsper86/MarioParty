@@ -5,8 +5,126 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="robots" content="noindex, nofollow">
     <link rel="stylesheet" href="index.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" crossorigin="anonymous">
+    <style>
+.game-snow {
+    display: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .game-snow {
+        display: block;
+        position: fixed;
+        inset: 0;
+        z-index: 2;
+        overflow: hidden;
+        pointer-events: none;
+    }
+
+    .game-snow span {
+        position: absolute;
+        top: 0;
+        left: var(--x);
+        width: 3px;
+        height: 3px;
+        border-radius: 50%;
+        background: white;
+        opacity: var(--opacity);
+        animation: game-snowfall var(--fall) linear var(--delay) infinite;
+    }
+
+    .game-snow span:nth-child(3n) {
+        width: 5px;
+        height: 5px;
+    }
+
+}
+
+@keyframes game-snowfall {
+    from { transform: translate3d(0, -10px, 0); }
+    to { transform: translate3d(var(--drift), calc(100vh + 10px), 0); }
+}
+
+.game-snow[hidden] { display: none; }
+        body { margin-top: 0; }
+
+        .index-controls {
+            position: relative;
+            z-index: 3;
+            display: flex;
+            justify-content: flex-start;
+            align-self: stretch;
+            justify-self: stretch;
+            box-sizing: border-box;
+            width: 100%;
+            gap: 4px;
+            margin: 0;
+            padding: 15px;
+        }
+
+        body > #index_logo {
+            margin-top: 0;
+            padding-top: 0;
+        }
+        #snowButton, #indexMusicButton {
+            position: relative;
+            color: #646464;
+            border: none;
+            cursor: pointer;
+            font-size: clamp(15px, 5vw, 24px);
+            padding: 2px 4px;
+            line-height: 1;
+            background-color: #fff;
+            border-radius: 1vw;
+        }
+        #snowButton[aria-pressed="false"]::after {
+            content: "";
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 1.18em;
+            height: 2px;
+            border-radius: 1px;
+            background: currentColor;
+            box-shadow: 0 0 0 1px white;
+            transform: translate(-50%, -50%) rotate(-45deg);
+            pointer-events: none;
+        }
+        @media (prefers-reduced-motion: reduce) {
+            #snowButton { display: none; }
+        }
+    </style>
 </head>
 <body>
+    <div class="game-snow" aria-hidden="true">
+            <span style="--x:3%; --fall:9s; --delay:-3s; --drift:12px; --opacity:0.34;"></span>
+            <span style="--x:9%; --fall:14s; --delay:-12s; --drift:-22px; --opacity:0.5;"></span>
+            <span style="--x:14%; --fall:11s; --delay:-6s; --drift:19px; --opacity:0.4;"></span>
+            <span style="--x:20%; --fall:16s; --delay:-8s; --drift:-15px; --opacity:0.55;"></span>
+            <span style="--x:25%; --fall:12s; --delay:-3s; --drift:24px; --opacity:0.34;"></span>
+            <span style="--x:30%; --fall:10s; --delay:-8s; --drift:-17px; --opacity:0.43;"></span>
+            <span style="--x:36%; --fall:15s; --delay:-14s; --drift:16px; --opacity:0.52;"></span>
+            <span style="--x:42%; --fall:13s; --delay:-2s; --drift:-21px; --opacity:0.38;"></span>
+            <span style="--x:47%; --fall:9s; --delay:-7s; --drift:13px; --opacity:0.48;"></span>
+            <span style="--x:52%; --fall:17s; --delay:-12s; --drift:-20px; --opacity:0.35;"></span>
+            <span style="--x:57%; --fall:12s; --delay:-7s; --drift:25px; --opacity:0.55;"></span>
+            <span style="--x:63%; --fall:14s; --delay:-3s; --drift:-14px; --opacity:0.4;"></span>
+            <span style="--x:68%; --fall:11s; --delay:-10s; --drift:16px; --opacity:0.48;"></span>
+            <span style="--x:74%; --fall:16s; --delay:-5s; --drift:-23px; --opacity:0.35;"></span>
+            <span style="--x:79%; --fall:10s; --delay:-1s; --drift:18px; --opacity:0.54;"></span>
+            <span style="--x:84%; --fall:13s; --delay:-9s; --drift:-16px; --opacity:0.42;"></span>
+            <span style="--x:90%; --fall:15s; --delay:-7s; --drift:20px; --opacity:0.37;"></span>
+            <span style="--x:96%; --fall:12s; --delay:-11s; --drift:-19px; --opacity:0.5;"></span>
+        </div>
+    <div class="index-controls">
+        <button type="button" id="indexMusicButton" aria-label="Play music" title="Play music">
+            <i class="fa fa-volume-up fa-fw" aria-hidden="true"></i>
+        </button>
+        <button type="button" id="snowButton" aria-label="Snowfall" aria-pressed="true" title="Turn snowfall off">
+            <i class="fa-solid fa-snowflake fa-fw" aria-hidden="true"></i>
+        </button>
+    </div>
+    <audio id="indexMusic" src="audio/chilly_waters_music.mp3" preload="auto" autoplay loop></audio>
     <div id="index_logo"><img src="images/index_logo.png" alt="Logo"></div>
     <div id="select_character_logo"><img src="images/select_character_logo.png" alt="Select Your Character"></div>
     <div class="grid-container">
@@ -22,5 +140,94 @@
         <div id="charToad"><a href="game.html?character=toad"><img src="images/toad_char_select.png" alt="Toad"></a></div>
         <div id="charDk"><a href="game.html?character=dk"><img src="images/dk_char_select.png" alt="DK"></a></div>
     </div>
+    <script>
+        const snowButton = document.getElementById('snowButton');
+        const snowfall = document.querySelector('.game-snow');
+        const preference = 'board_game_snowfall';
+        const music = document.getElementById('indexMusic');
+        const playMusic = document.getElementById('indexMusicButton');
+        let navigating = false;
+
+        function setSnowfall(enabled) {
+            snowfall.hidden = !enabled;
+            snowButton.setAttribute('aria-pressed', String(enabled));
+            snowButton.title = enabled ? 'Turn snowfall off' : 'Turn snowfall on';
+        }
+
+        function restoreSnowfall() {
+            try {
+                setSnowfall(localStorage.getItem(preference) !== 'off');
+            } catch {
+                setSnowfall(true);
+            }
+        }
+
+        restoreSnowfall();
+        snowButton.addEventListener('click', () => {
+            const enabled = snowfall.hidden;
+            setSnowfall(enabled);
+            try { localStorage.setItem(preference, enabled ? 'on' : 'off'); } catch {}
+        });
+
+        function startMusic() {
+            music.volume = .55;
+            music.play().then(() => {
+                updateMusicButton();
+            }).catch(updateMusicButton);
+        }
+
+        function updateMusicButton() {
+            const label = music.paused ? 'Play music' : music.muted ? 'Unmute music' : 'Mute music';
+            const volumeIcon = music.muted ? 'fa-volume-mute' : 'fa-volume-up';
+            playMusic.querySelector('i').className = `fa ${volumeIcon} fa-fw`;
+            playMusic.title = label;
+            playMusic.setAttribute('aria-label', label);
+        }
+
+        playMusic.addEventListener('click', () => {
+            if (navigating) return;
+            if (music.paused) {
+                music.muted = false;
+                startMusic();
+            } else {
+                music.muted = !music.muted;
+                updateMusicButton();
+            }
+        });
+        music.defaultMuted = false;
+        music.muted = false;
+        startMusic();
+
+        document.querySelector('.grid-container').addEventListener('click', event => {
+            const link = event.target.closest('a');
+            if (!link || event.defaultPrevented || event.button !== 0 ||
+                event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+            if (navigating) {
+                event.preventDefault();
+                return;
+            }
+            if (music.paused || music.muted) return;
+            event.preventDefault();
+            navigating = true;
+            const volume = music.volume;
+            const start = performance.now();
+            const fade = setInterval(() => {
+                const remaining = Math.max(0, 1 - (performance.now() - start) / 700);
+                music.volume = volume * remaining;
+                if (remaining === 0) {
+                    clearInterval(fade);
+                    music.pause();
+                    location.assign(link.href);
+                }
+            }, 25);
+        });
+
+        window.addEventListener('pageshow', event => {
+            if (!event.persisted) return;
+            navigating = false;
+            restoreSnowfall();
+            startMusic();
+        });
+    </script>
 </body>
 </html>
