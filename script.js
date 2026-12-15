@@ -1115,12 +1115,15 @@ const iceShakeAudio = new Audio('audio/ice_shake.mp3');
 const iceBreakAudio = new Audio('audio/ice_break.mp3');
 iceShakeAudio.preload = iceBreakAudio.preload = 'auto';
 iceShakeAudio.loop = true;
+iceShakeAudio.load();
+iceBreakAudio.load();
 let iceShakeTimer = null;
+let iceAudioStart = null;
 
 function playIcePondSound(audio) {
     if (document.getElementById('diceAudio').muted) return;
     audio.currentTime = 0;
-    audio.play().catch(() => {});
+    return audio.play().catch(() => {});
 }
 
 document.getElementById('open-ice-pond').addEventListener('click', () => {
@@ -1133,12 +1136,25 @@ document.getElementById('open-ice-pond').addEventListener('click', () => {
     icePond.showModal();
 });
 
-testIce.addEventListener('click', () => {
+testIce.addEventListener('click', async () => {
     if (testIce.disabled || !icePond.open) return;
     testIce.disabled = true;
+    const audioStart = new AbortController();
+    iceAudioStart = audioStart;
+    const playback = playIcePondSound(iceShakeAudio);
+    if (playback) {
+        // Give the first playback a brief head start on a cold cache.
+        let audioTimeout;
+        await Promise.race([
+            playback,
+            new Promise(resolve => { audioTimeout = setTimeout(resolve, 600); })
+        ]);
+        clearTimeout(audioTimeout);
+    }
+    if (audioStart.signal.aborted || !icePond.open) return;
+    iceAudioStart = null;
     testIce.classList.add('is-shaking');
     iceStatus.textContent = 'The ice is shaking...';
-    playIcePondSound(iceShakeAudio);
 
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (!reduceMotion) navigator.vibrate?.([300, 100, 300, 100, 300, 100, 300, 100, 400]);
@@ -1162,6 +1178,8 @@ testIce.addEventListener('click', () => {
 });
 
 icePond.addEventListener('close', () => {
+    iceAudioStart?.abort();
+    iceAudioStart = null;
     iceShakeAudio.pause();
     iceBreakAudio.pause();
     if (iceShakeTimer === null) return;
