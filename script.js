@@ -1107,6 +1107,69 @@ function revealLandingCoins(counter, amount) {
 }
 
 const actionsMenu = document.getElementById('actions-menu');
+const icePond = document.getElementById('ice-pond');
+const testIce = document.getElementById('test-ice');
+const iceShards = document.getElementById('ice-pond-shards');
+const iceStatus = document.getElementById('ice-pond-status');
+const iceShakeAudio = new Audio('audio/ice_shake.mp3');
+const iceBreakAudio = new Audio('audio/ice_break.mp3');
+iceShakeAudio.preload = iceBreakAudio.preload = 'auto';
+iceShakeAudio.loop = true;
+let iceShakeTimer = null;
+
+function playIcePondSound(audio) {
+    if (document.getElementById('diceAudio').muted) return;
+    audio.currentTime = 0;
+    audio.play().catch(() => {});
+}
+
+document.getElementById('open-ice-pond').addEventListener('click', () => {
+    testIce.disabled = false;
+    testIce.classList.remove('is-shaking', 'is-broken');
+    iceShards.hidden = true;
+    iceShards.replaceChildren();
+    iceStatus.textContent = 'Tap the ice to see if it holds.';
+    actionsMenu.close();
+    icePond.showModal();
+});
+
+testIce.addEventListener('click', () => {
+    if (testIce.disabled || !icePond.open) return;
+    testIce.disabled = true;
+    testIce.classList.add('is-shaking');
+    iceStatus.textContent = 'The ice is shaking…';
+    playIcePondSound(iceShakeAudio);
+
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (!reduceMotion) navigator.vibrate?.([300, 100, 300, 100, 300, 100, 300, 100, 400]);
+
+    iceShakeTimer = setTimeout(() => {
+        iceShakeTimer = null;
+        iceShakeAudio.pause();
+        testIce.classList.remove('is-shaking');
+        if (!icePond.open) return;
+        if (Math.random() < .2) {
+            testIce.classList.add('is-broken');
+            const image = testIce.querySelector('img');
+            iceShards.replaceChildren(...Array.from({ length: 4 }, () => image.cloneNode()));
+            iceShards.hidden = false;
+            playIcePondSound(iceBreakAudio);
+            iceStatus.textContent = 'The ice broke! Everyone on the ice moves back to the Start space.';
+        } else {
+            iceStatus.textContent = 'The ice did not break.';
+        }
+    }, 2000);
+});
+
+icePond.addEventListener('close', () => {
+    iceShakeAudio.pause();
+    iceBreakAudio.pause();
+    if (iceShakeTimer === null) return;
+    clearTimeout(iceShakeTimer);
+    iceShakeTimer = null;
+    navigator.vibrate?.(0);
+});
+
 const starAction = document.getElementById('star-action');
 const starDraw = document.getElementById('draw-star-location');
 const starResult = document.getElementById('star-action-result');

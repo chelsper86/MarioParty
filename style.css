@@ -1995,14 +1995,21 @@ body:has(#ability-reveal[open].is-item-bag-reward) #item-bag-dialog::backdrop {
 }
 
 #actions-menu .action-choices {
-    gap: clamp(5px, 2vw, 18px);
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 124px));
+    gap: clamp(8px, 3vw, 18px);
 }
 
 #actions-menu .action-icon {
-    width: min(100%, 124px);
-    flex: 0 1 124px;
+    width: 100%;
     min-width: 0;
+    grid-template-columns: minmax(0, 1fr);
     align-content: start;
+}
+
+#actions-menu .action-icon img {
+    height: auto;
+    min-width: 0;
 }
 
 #game-guy-targets[hidden],
@@ -2058,4 +2065,91 @@ body:has(#ability-reveal[open].is-item-bag-reward) #item-bag-dialog::backdrop {
 #ability-reveal.is-movement-boost #ability-reveal-name {
     position: absolute;
     clip-path: inset(50%);
+}
+
+.ice-pond-art {
+    position: relative;
+    width: min(56vw, 220px);
+    aspect-ratio: 1;
+    margin: 12px auto;
+}
+
+#test-ice {
+    display: block;
+    width: 100%;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    cursor: pointer;
+}
+
+#test-ice:disabled {
+    cursor: default;
+}
+
+#test-ice img,
+#ice-pond-shards img {
+    display: block;
+    width: 100%;
+}
+
+#test-ice.is-broken {
+    visibility: hidden;
+}
+
+#test-ice.is-shaking {
+    animation: ice-pond-shake 160ms ease-in-out 12.5;
+}
+
+#ice-pond-shards {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+}
+
+#ice-pond-shards img {
+    position: absolute;
+    inset: 0;
+    animation: ice-pond-break 620ms ease-out both;
+}
+
+#ice-pond-shards img:nth-child(1) {
+    clip-path: polygon(0 0, 52% 0, 46% 25%, 52% 50%, 24% 45%, 0 51%);
+    --ice-shard-end: translate(-38%, -34%) rotate(-24deg);
+}
+
+#ice-pond-shards img:nth-child(2) {
+    clip-path: polygon(52% 0, 100% 0, 100% 52%, 76% 56%, 52% 50%, 46% 25%);
+    --ice-shard-end: translate(38%, -27%) rotate(25deg);
+}
+
+#ice-pond-shards img:nth-child(3) {
+    clip-path: polygon(0 51%, 24% 45%, 52% 50%, 57% 76%, 47% 100%, 0 100%);
+    --ice-shard-end: translate(-32%, 39%) rotate(20deg);
+}
+
+#ice-pond-shards img:nth-child(4) {
+    clip-path: polygon(52% 50%, 76% 56%, 100% 52%, 100% 100%, 47% 100%, 57% 76%);
+    --ice-shard-end: translate(42%, 40%) rotate(-26deg);
+}
+
+@keyframes ice-pond-shake {
+    0%, 100% { transform: none; }
+    25% { transform: translateX(-4%) rotate(-5deg); }
+    75% { transform: translateX(4%) rotate(5deg); }
+}
+
+@keyframes ice-pond-break {
+    to { transform: var(--ice-shard-end); opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    #test-ice.is-shaking,
+    #ice-pond-shards img {
+        animation: none;
+    }
+
+    #ice-pond-shards img {
+        opacity: 0;
+    }
 }

@@ -61,7 +61,22 @@
                 <button type="button" id="open-game-guy" class="action-icon">
                     <img src="images/game_guy.png" alt="">Game Guy
                 </button>
+                <button type="button" id="open-ice-pond" class="action-icon">
+                    <img src="images/ice_pond.png" alt="">Ice Pond
+                </button>
             </div>
+            <form method="dialog" class="item-dialog-actions"><button>Close</button></form>
+        </dialog>
+
+        <dialog id="ice-pond" class="item-dialog action-dialog" aria-labelledby="ice-pond-title">
+            <h3 id="ice-pond-title">Ice Pond</h3>
+            <div class="ice-pond-art">
+                <button type="button" id="test-ice" aria-label="Test the ice">
+                    <img src="images/ice_pond.png" alt="">
+                </button>
+                <div id="ice-pond-shards" aria-hidden="true" hidden></div>
+            </div>
+            <p id="ice-pond-status" role="status">Tap the ice to see if it holds.</p>
             <form method="dialog" class="item-dialog-actions"><button>Close</button></form>
         </dialog>
 
