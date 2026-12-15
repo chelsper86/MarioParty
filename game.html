@@ -249,6 +249,14 @@
             </div>
         </dialog>
 
+        <dialog id="star-purchase" class="item-dialog action-dialog" aria-labelledby="star-purchase-title" aria-describedby="star-purchase-message">
+            <h3 id="star-purchase-title">Buy a Star?</h3>
+            <p id="star-purchase-message"></p>
+            <form method="dialog" class="item-dialog-actions">
+                <button type="submit" value="skip" autofocus>No</button>
+                <button type="submit" value="buy">Yes</button>
+            </form>
+        </dialog>
         <dialog id="genie-lamp-confirm" class="item-dialog action-dialog" aria-labelledby="genie-confirm-title" aria-describedby="genie-confirm-message">
             <h3 id="genie-confirm-title">Use the Genie Lamp?</h3>
             <p id="genie-confirm-message">A star costs 20 coins. You can still use the lamp to travel there.</p>
@@ -687,10 +695,6 @@
                             <div class="stats-space">
                                 <dt><img src="images/spaces/spaces_battle.png" alt=""><span>Battle</span></dt>
                                 <dd id="battle-spaces-count">0</dd>
-                            </div>
-                            <div class="stats-space">
-                                <dt><img src="images/spaces/spaces_star.png" alt=""><span>Star</span></dt>
-                                <dd id="star-spaces-count">0</dd>
                             </div>
                             <div class="stats-space">
                                 <dt><img src="images/spaces/spaces_bank.png" alt=""><span>Bank</span></dt>

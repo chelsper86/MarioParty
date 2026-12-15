@@ -14,7 +14,6 @@ let itemSpacesCount = 0;
 let bowserSpacesCount = 0;
 let gameguySpacesCount = 0;
 let battleSpacesCount = 0;
-let starSpacesCount = 0;
 let bankSpacesCount = 0;
 let chanceSpacesCount = 0;
 const MAX_TURNS = 10;
@@ -62,7 +61,6 @@ function saveState() {
         bowserSpacesCount,
         gameguySpacesCount,
         battleSpacesCount,
-        starSpacesCount,
         bankSpacesCount,
         chanceSpacesCount,
 
@@ -102,7 +100,6 @@ function loadState() {
         bowserSpacesCount = state.bowserSpacesCount ?? 0;
         gameguySpacesCount= state.gameguySpacesCount?? 0;
         battleSpacesCount = state.battleSpacesCount ?? 0;
-        starSpacesCount   = state.starSpacesCount   ?? 0;
         bankSpacesCount   = state.bankSpacesCount   ?? 0;
         chanceSpacesCount = state.chanceSpacesCount ?? 0;
 
@@ -153,7 +150,7 @@ function loadState() {
 
 function resetGameState() {
     blueSpacesCount = redSpacesCount = eventSpacesCount = luckySpacesCount = itemSpacesCount = 0;
-    bowserSpacesCount = gameguySpacesCount = battleSpacesCount = starSpacesCount = 0;
+    bowserSpacesCount = gameguySpacesCount = battleSpacesCount = 0;
     bankSpacesCount = chanceSpacesCount = 0;
     selectedSpace = null;
     currentTurn = 0;
@@ -455,17 +452,29 @@ window.addEventListener("load", (event) => {
             if (modal.style.display !== 'block') return;
 
             const space = option.dataset.spaceType;
-            selectedSpace = space;
             modal.style.display = 'none';
-            updateStats();
 
-            const hasHiddenBlock = space === 'blue' && Math.random() < 1 / 8;
-            await applyLandingEffect(space);
-            if (hasHiddenBlock) {
-                await new Promise(resolve => setTimeout(resolve, 500));
-                hiddenBlockModal.style.display = 'flex';
+            try {
+                let landingAmount;
+                let boughtStar = false;
+                selectedSpace = space;
+                if (space === 'star') {
+                    const purchase = await resolveStarLanding();
+                    selectedSpace = 'blue';
+                    boughtStar = purchase === 'bought';
+                    if (purchase === 'unaffordable') landingAmount = 5;
+                }
+                updateStats();
+
+                const hasHiddenBlock = selectedSpace === 'blue' && !boughtStar && Math.random() < 1 / 8;
+                await applyLandingEffect(space === 'star' ? 'blue' : space, landingAmount);
+                if (hasHiddenBlock) {
+                    await new Promise(resolve => setTimeout(resolve, 500));
+                    hiddenBlockModal.style.display = 'flex';
+                }
+            } finally {
+                movementPending = false;
             }
-            movementPending = false;
         });
     });
 
@@ -751,6 +760,15 @@ function recordMovementRoll(value, image) {
     document.querySelector('#die-0').src = image;
 }
 
+function finishMovementRoll(value, image, spaceDelay) {
+    document.getElementById('die-0').dataset.value = value;
+    recordMovementRoll(value, image);
+    currentTurn++;
+    updateTurnDropdown();
+    saveState();
+    setTimeout(showSpacesModal, spaceDelay);
+}
+
 function rollMovementDice(sides, getFace) {
     if (movementPending) return;
     if (currentTurn >= MAX_TURNS) {
@@ -803,25 +821,21 @@ function rollMovementDice(sides, getFace) {
             }
         }
 
-        die.dataset.value = total;
-        recordMovementRoll(total, face);
-        currentTurn++;
-        updateTurnDropdown();
-        saveState();
-        setTimeout(showSpacesModal, bonus ? 550 : 1750);
+        finishMovementRoll(total, face, bonus ? 550 : 1750);
     }, 1250);
 }
 
 const landingDice = {
     lucky: 'lucky',
     item: 'toadShop',
-    bowser: 'bowser'
+    bowser: 'bowser',
+    battle: 'battle'
 };
 
-async function applyLandingEffect(space) {
+async function applyLandingEffect(space, landingAmount) {
     const coinCounter = document.getElementById('coin_drop_down');
     if (space === 'blue' || space === 'red') {
-        const amount = currentTurn > MAX_TURNS - FINAL_TURNS ? 10 : 5;
+        const amount = landingAmount ?? (currentTurn > MAX_TURNS - FINAL_TURNS ? 10 : 5);
         const earnsCoins = space === 'blue' || selectedAbility === 'color-blind';
         await revealLandingCoins(coinCounter, earnsCoins ? amount : -amount);
     } else if (Object.hasOwn(landingDice, space)) {
@@ -835,6 +849,42 @@ async function applyLandingEffect(space) {
     } else if (space === 'gameguy') {
         await playGameGuy({ fromLanding: true });
     }
+}
+
+const STAR_COST = 20;
+
+async function buyStar(coinCounter) {
+    await revealLandingCoins(coinCounter, -STAR_COST);
+    await revealCounterChange(document.getElementById('star_drop_down'), 1, {
+        image: 'images/star.svg',
+        name: '+1 Star',
+        revealDuration: 1800
+    });
+}
+
+async function resolveStarLanding() {
+    const dialog = document.getElementById('star-purchase');
+    const coinCounter = document.getElementById('coin_drop_down');
+    const canBuy = Number(coinCounter.value) >= STAR_COST;
+    dialog.querySelector('h3').textContent = canBuy ? 'Buy a Star?' : 'Not Enough Coins';
+    dialog.querySelector('p').textContent = canBuy
+        ? `Would you like to buy a star for ${STAR_COST} coins?`
+        : `You need ${STAR_COST} coins to buy a star.`;
+    const yes = dialog.querySelector('[value="buy"]');
+    yes.hidden = !canBuy;
+    dialog.querySelector('[value="skip"]').textContent = canBuy ? 'No' : 'OK';
+    dialog.returnValue = '';
+    const decision = await new Promise(resolve => {
+        dialog.addEventListener('close', () => resolve(dialog.returnValue), { once: true });
+        dialog.showModal();
+    });
+    if (!canBuy) return 'unaffordable';
+    if (decision !== 'buy') return 'declined';
+
+    // Check the balance again before issuing either purchase animation.
+    if (Number(coinCounter.value) < STAR_COST) return resolveStarLanding();
+    await buyStar(coinCounter);
+    return 'bought';
 }
 
 const SNOWBALL_SURGE_MULTIPLIER = 2.4;
@@ -1784,7 +1834,6 @@ function updateStats() {
         case 'bowser': bowserSpacesCount ++; break;
         case 'gameguy': gameguySpacesCount ++; break;
         case 'battle': battleSpacesCount ++; break;
-        case 'star': starSpacesCount ++; break;
         case 'bank': bankSpacesCount ++; break;
         case 'chance': chanceSpacesCount ++; break;            
     }
@@ -1819,7 +1868,6 @@ function updateStatsOnPage() {
     const bowserSpacesElement = document.getElementById('bowser-spaces-count');
     const gameguySpacesElement = document.getElementById('gameguy-spaces-count');
     const battleSpacesElement = document.getElementById('battle-spaces-count');
-    const starSpacesElement = document.getElementById('star-spaces-count');
     const bankSpacesElement = document.getElementById('bank-spaces-count');
     const chanceSpacesElement = document.getElementById('chance-spaces-count');
 
@@ -1831,7 +1879,6 @@ function updateStatsOnPage() {
     bowserSpacesElement.textContent = bowserSpacesCount;
     gameguySpacesElement.textContent = gameguySpacesCount;
     battleSpacesElement.textContent = battleSpacesCount;
-    starSpacesElement.textContent = starSpacesCount;
     bankSpacesElement.textContent = bankSpacesCount;
     chanceSpacesElement.textContent = chanceSpacesCount;
 }
@@ -2337,26 +2384,91 @@ const diceChoices = {
     // chance: 'Chance Dice',
 };
 
-document.getElementById('open-dice-picker').addEventListener('click', () => {
-    if (rewardRollPending) return;
+function openDicePicker(slot = null) {
+    const choosingMovement = slot !== null;
+    const title = document.getElementById('dice-picker-title');
+    title.textContent = choosingMovement ? 'Choose a Number' : 'Choose Dice';
+    const choices = choosingMovement
+        ? moveDiceImages.slice(1).map((image, index) => [index + 1, String(index + 1)])
+        : Object.entries(diceChoices);
+
+    diceOptions.classList.toggle('is-custom-dice', choosingMovement);
+    diceOptions.replaceChildren();
+    for (const [type, label] of choices) {
+        const option = document.createElement('button');
+        option.type = 'button';
+
+        const image = document.createElement('img');
+        image.src = choosingMovement ? moveDiceImages[type] : defaultImages[type];
+        image.alt = '';
+        option.append(image);
+        if (choosingMovement) {
+            option.setAttribute('aria-label', label);
+        } else {
+            option.append(label);
+        }
+
+        option.addEventListener('click', () => {
+            if (choosingMovement) {
+                if (!movementPending && currentTurn < MAX_TURNS && slot.dataset.item === 'Custom Mushroom') {
+                    useCustomMovement(slot, type, image);
+                }
+                return;
+            }
+            setRollType(type);
+            dicePicker.close();
+        });
+        diceOptions.append(option);
+    }
     dicePicker.showModal();
+}
+
+document.getElementById('open-dice-picker').addEventListener('click', () => {
+    if (!rewardRollPending) openDicePicker();
 });
 
-for (const [type, label] of Object.entries(diceChoices)) {
-    const option = document.createElement('button');
-    option.type = 'button';
+async function useCustomMovement(slot, value, selectedImage) {
+    movementPending = true;
+    const start = selectedImage.getBoundingClientRect();
+    const image = moveDiceImages[value];
+    const die = document.getElementById('die-0');
+    const flyingDie = selectedImage.cloneNode();
 
-    const image = document.createElement('img');
-    image.src = defaultImages[type];
-    image.alt = '';
-    option.append(image, label);
+    dicePicker.close();
+    setRollType('move');
+    die.src = image;
+    die.style.visibility = 'hidden';
 
-    option.addEventListener('click', () => {
-        setRollType(type);
-        dicePicker.close();
-    });
-
-    diceOptions.append(option);
+    try {
+        if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+            await die.decode();
+            const end = die.getBoundingClientRect();
+            Object.assign(flyingDie.style, {
+                position: 'fixed',
+                left: `${end.left}px`,
+                top: `${end.top}px`,
+                width: `${end.width}px`,
+                height: `${end.height}px`,
+                pointerEvents: 'none',
+                zIndex: '10000'
+            });
+            document.body.append(flyingDie);
+            const x = start.left + start.width / 2 - end.left - end.width / 2;
+            const y = start.top + start.height / 2 - end.top - end.height / 2;
+            const startScale = start.width / end.width;
+            await flyingDie.animate([
+                { transform: `translate(${x}px, ${y}px) scale(${startScale})` },
+                { transform: `scale(${startScale * .35})` }
+            ], { duration: 460, easing: 'ease-in-out', fill: 'forwards' }).finished;
+        }
+    } catch (error) {
+        console.error('Custom movement animation failed:', error);
+    } finally {
+        flyingDie.remove();
+        die.style.visibility = 'visible';
+        setSlotItem(slot, 'Item');
+        finishMovementRoll(value, image, 550);
+    }
 }
 
 function setRollType(value) {
@@ -2753,8 +2865,6 @@ bagDraw?.addEventListener('click', async () => {
     }
 });
 
-const GENIE_STAR_COST = 20;
-
 function confirmGenieTravel() {
     const dialog = document.getElementById('genie-lamp-confirm');
     if (!dialog || dialog.open) return Promise.resolve(false);
@@ -2830,12 +2940,7 @@ async function playGenieLamp(dialog, canBuyStar) {
 
         if (canBuyStar) {
             dialog.close();
-            await revealLandingCoins(document.getElementById('coin_drop_down'), -GENIE_STAR_COST);
-            await revealCounterChange(document.getElementById('star_drop_down'), 1, {
-                image: 'images/star.svg',
-                name: '+1 Star',
-                revealDuration: 1800
-            });
+            await buyStar(document.getElementById('coin_drop_down'));
         }
     } finally {
         for (const element of [smoke, flight]) {
@@ -3186,6 +3291,17 @@ function openGameGuyTarget(dialog, slot) {
 
 document.getElementById('use-item').addEventListener('click', async () => {
     const item = activeItemSlot.dataset.item;
+    if (item === 'Custom Mushroom') {
+        if (movementPending || rewardRollPending || abilityReveal.open || dicePicker.open) return;
+        if (currentTurn >= MAX_TURNS) {
+            alert('Game over!');
+            return;
+        }
+        itemDetails.close();
+        openDicePicker(activeItemSlot);
+        return;
+    }
+
     if (item === 'Red Mushroom' || item === 'Gold Mushroom') {
         pendingMushrooms[item === 'Red Mushroom' ? 'red' : 'gold']++;
         setSlotItem(activeItemSlot, 'Item');
@@ -3246,7 +3362,7 @@ document.getElementById('use-item').addEventListener('click', async () => {
     const sprayDialog = item === 'Boo Spray' ? document.getElementById('boo-spray-dialog') : null;
     if ((item === 'Genie Lamp' && !genieDialog) || (item === 'Blue Lamp' && !blueLampSmoke)
         || (item === 'Boo Spray' && !sprayDialog)) return;
-    const canBuyStar = genieDialog && Number(document.getElementById('coin_drop_down').value) >= GENIE_STAR_COST;
+    const canBuyStar = genieDialog && Number(document.getElementById('coin_drop_down').value) >= STAR_COST;
     if (genieDialog && !canBuyStar && !(await confirmGenieTravel())) return;
 
     setSlotItem(activeItemSlot, 'Item');
