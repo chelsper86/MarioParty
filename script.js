@@ -1137,7 +1137,7 @@ testIce.addEventListener('click', () => {
     if (testIce.disabled || !icePond.open) return;
     testIce.disabled = true;
     testIce.classList.add('is-shaking');
-    iceStatus.textContent = 'The ice is shaking…';
+    iceStatus.textContent = 'The ice is shaking...';
     playIcePondSound(iceShakeAudio);
 
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
