@@ -1765,6 +1765,7 @@ const chanceMusic = createLoopingMusic('audio/chance_time_music.mp3');
 const booMusic = createLoopingMusic('audio/boo_music.mp3');
 const bowserDiceMusic = createLoopingMusic('audio/koopa_event_music.mp3');
 const shopDiceMusic = createLoopingMusic('audio/shop_music.mp3');
+const shyGuyMusic = createLoopingMusic('audio/shy_guy_music.mp3');
 const battleMusic = createLoopingMusic('audio/battle_music.mp3');
 const genieLampMusic = createLoopingMusic('audio/genie_lamp_music.mp3');
 const blueLampMusic = createLoopingMusic('audio/blue_lamp_music.mp3');
@@ -2587,7 +2588,7 @@ function chooseItemToReplace() {
     });
 }
 
-async function showRewardReveal({ image, name, destination, origin, chooseDestination, onSettle, revealDuration = 3000, coinLanding = false, redSpaceLoss = false, fromItemBag = false, movementBoost = false }) {
+async function showRewardReveal({ image, name, destination, origin, chooseDestination, onSettle, revealDuration = 3000, coinLanding = false, redSpaceLoss = false, fromItemBag = false, movementBoost = false, largeBoo = false }) {
     abilityRevealImage.src = image;
     abilityRevealName.textContent = name;
     abilityReveal.classList.toggle('is-hidden-block-reward', Boolean(origin) && !fromItemBag && !movementBoost);
@@ -2596,6 +2597,7 @@ async function showRewardReveal({ image, name, destination, origin, chooseDestin
     abilityReveal.classList.toggle('is-coin-landing', coinLanding);
     abilityReveal.classList.add('has-fullscreen-rays');
     abilityReveal.classList.toggle('is-red-space-loss', redSpaceLoss);
+    abilityReveal.classList.toggle('is-large-boo', largeBoo);
     abilityReveal.style.setProperty('--reward-ray-duration', `${revealDuration}ms`);
     abilityReveal.showModal();
 
@@ -2637,7 +2639,7 @@ async function showRewardReveal({ image, name, destination, origin, chooseDestin
         await flight.finished;
     } finally {
         abilityReveal.close();
-        abilityReveal.classList.remove('is-settling', 'is-hidden-block-reward', 'is-coin-landing', 'has-fullscreen-rays', 'is-red-space-loss', 'is-item-bag-reward', 'is-movement-boost');
+        abilityReveal.classList.remove('is-settling', 'is-hidden-block-reward', 'is-coin-landing', 'has-fullscreen-rays', 'is-red-space-loss', 'is-item-bag-reward', 'is-movement-boost', 'is-large-boo');
         flight?.cancel();
     }
 }
@@ -3557,6 +3559,7 @@ function openBooBell(dialog, slot) {
 
 async function playBooSpray(dialog) {
     const bottle = document.getElementById('boo-spray-bottle');
+    const sprayButton = document.getElementById('use-boo-spray');
     const target = document.getElementById('boo-spray-target');
     const mist = document.getElementById('boo-spray-mist');
     const result = document.getElementById('boo-spray-result');
@@ -3568,11 +3571,15 @@ async function playBooSpray(dialog) {
 
     mist.hidden = true;
     done.hidden = true;
-    result.textContent = '';
+    result.textContent = 'Tap the Boo Spray to scare away Boo!';
+    sprayButton.disabled = false;
     dialog.addEventListener('cancel', keepOpen);
     dialog.showModal();
 
     try {
+        await new Promise(resolve => sprayButton.addEventListener('click', resolve, { once: true }));
+        sprayButton.disabled = true;
+        result.textContent = '';
         if (!reduceMotion) {
             const bottleRect = bottle.getBoundingClientRect();
             const booRect = target.getBoundingClientRect();
@@ -3802,6 +3809,7 @@ async function playGameGuy({ fromLanding = false } = {}) {
             chests.hidden = false;
             afterWin.hidden = true;
             if (!gameGuyDialog.open) gameGuyDialog.showModal();
+            if (!shyGuyMusic.playing) shyGuyMusic.start();
 
             const winningChest = Math.random() < .5 ? 0 : 1;
             const choice = await selectButton(Array.from(chests.querySelectorAll('button')));
@@ -3810,9 +3818,13 @@ async function playGameGuy({ fromLanding = false } = {}) {
             const change = won ? Math.min(balance, MAX_COINS - balance) : -balance;
 
             gameGuyDialog.close();
-            if (!won) playBooLaugh();
+            if (!won) {
+                shyGuyMusic.fadeOut();
+                playBooLaugh();
+            }
             await revealCounterChange(counter, change, {
-                image: won ? COIN_ICON : chancePlayers.boo.image,
+                image: won ? COIN_ICON : BOO_BELL_GHOST_IMAGE,
+                largeBoo: !won,
                 name: won ? `+${change} Coins` : `Boo takes all ${balance} coins!`,
                 revealDuration: 1800,
                 coinLanding: true,
@@ -3827,6 +3839,7 @@ async function playGameGuy({ fromLanding = false } = {}) {
             if (await selectButton([keep, double]) === keep) break;
         }
     } finally {
+        shyGuyMusic.fadeOut();
         gameGuyDialog.removeEventListener('cancel', preventDismiss);
         if (gameGuyDialog.open) gameGuyDialog.close();
         gameGuyPlaying = false;

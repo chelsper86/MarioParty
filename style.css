@@ -2199,3 +2199,41 @@ body:has(#ability-reveal[open].is-item-bag-reward) #item-bag-dialog::backdrop {
 #star-winning-space.has-two-stars > span {
     width: 100%;
 }
+
+#use-boo-spray {
+    flex: 0 0 auto;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    cursor: pointer;
+}
+
+#use-boo-spray,
+#use-boo-spray img {
+    -webkit-tap-highlight-color: transparent;
+    -webkit-user-select: none;
+    user-select: none;
+}
+
+#use-boo-spray:focus:not(:focus-visible),
+#use-boo-spray:disabled {
+    outline: none;
+}
+
+#use-boo-spray:disabled {
+    cursor: default;
+}
+
+#use-boo-spray img {
+    display: block;
+    -webkit-user-drag: none;
+}
+
+#ability-reveal.is-large-boo .ability-reveal-art {
+    width: min(80vw, 66dvh, 346px);
+}
+
+#ability-reveal.is-large-boo #ability-reveal-name {
+    z-index: 2;
+    max-width: 90vw;
+}
