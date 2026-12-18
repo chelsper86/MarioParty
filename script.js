@@ -3010,6 +3010,11 @@ const characterData = {
         // name: 'DK',
         image: 'images/dk_main_img.png'
     },
+    'bowser': {
+        cssFile: 'bowser.css',
+        // name: 'Bowser',
+        image: 'images/bowser_main_img.png'
+    },
     // Add more characters and CSS files as needed
 };
 
