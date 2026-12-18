@@ -2237,3 +2237,74 @@ body:has(#ability-reveal[open].is-item-bag-reward) #item-bag-dialog::backdrop {
     z-index: 2;
     max-width: 90vw;
 }
+
+:is(#star_drop_down, #coin_drop_down) {
+    -webkit-tap-highlight-color: transparent;
+}
+
+:is(#star_drop_down, #coin_drop_down):focus {
+    outline: none;
+}
+
+#ice-break-map {
+    position: absolute;
+    inset: 0;
+}
+
+#ice-break-map > img:first-child {
+    display: block;
+    width: 100%;
+    height: 100%;
+}
+
+#ice-break-player {
+    position: absolute;
+    left: 75%;
+    top: 65%;
+    width: 16%;
+    aspect-ratio: 1;
+    object-fit: contain;
+    translate: -50% -50%;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    #ice-break-map:not([hidden]) {
+        animation: ice-break-map-appear 400ms ease-out 620ms both;
+    }
+
+    #ice-break-map:not([hidden]) #ice-break-player {
+        animation: ice-break-player-loop 3.75s linear 1020ms infinite both;
+    }
+}
+
+@keyframes ice-break-map-appear {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+@keyframes ice-break-player-loop {
+    /* Wait on the upper-left blue space, then spin to the circled blue space. */
+    0%, 26.667% {
+        left: 38%; top: 35%; opacity: 1;
+        transform: rotate(0);
+    }
+    26.667% { animation-timing-function: ease-in-out; }
+    /* Hold on the blue space for one second before fading out. */
+    57.333%, 84% {
+        left: 75%; top: 65%; opacity: 1;
+        transform: rotate(720deg);
+    }
+    92% {
+        left: 75%; top: 65%; opacity: 0;
+        transform: rotate(720deg);
+        animation-timing-function: steps(1, end);
+    }
+    92.01% {
+        left: 38%; top: 35%; opacity: 0;
+        transform: rotate(0);
+    }
+    100% {
+        left: 38%; top: 35%; opacity: 1;
+        transform: rotate(0);
+    }
+}

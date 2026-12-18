@@ -74,6 +74,10 @@
                 <button type="button" id="test-ice" aria-label="Test the ice">
                     <img src="images/ice_pond.png" alt="">
                 </button>
+                <div id="ice-break-map" hidden>
+                    <img src="images/ice_pond_crack.png" alt="Pond map with the destination space circled">
+                    <img id="ice-break-player" alt="">
+                </div>
                 <div id="ice-pond-shards" aria-hidden="true" hidden></div>
             </div>
             <p id="ice-pond-status" role="status">Tap the ice to see if it holds.</p>
@@ -100,6 +104,9 @@
                 <button type="button" class="action-icon" data-chest="1" aria-label="Open right chest">
                     <img src="images/items/plunder_chest.png" alt="">
                 </button>
+            </div>
+            <div class="item-dialog-actions">
+                <button type="button" id="game-guy-cancel" hidden>Cancel</button>
             </div>
             <div id="game-guy-after-win" class="item-dialog-actions" hidden>
                 <button type="button" id="game-guy-keep">Keep Coins</button>

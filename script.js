@@ -38,6 +38,7 @@ const chancePlayers = {
     cattoad: { name: "Cat Toad", image: "images/cat_toad_char_select.png" },
     toad: { name: "Toad", image: "images/toad_char_select.png" },
     dk: { name: "DK", image: "images/dk_char_select.png" },
+    bowser: { name: "Bowser", image: "images/bowser_char_select.png" },
 };
 
 const STORAGE_KEY = 'board_game_tracker_v1';
@@ -1083,6 +1084,7 @@ async function playSnowballEvent() {
     dialog.showModal();
 
     try {
+        snowballMusic.start();
         let choice = await showMenu();
         while (choice === practice) {
             await runRound(true);
@@ -1091,6 +1093,7 @@ async function playSnowballEvent() {
         await runRound(false);
         await chooseButton(done);
     } finally {
+        snowballMusic.fadeOut();
         spin?.cancel();
         track.removeEventListener('click', onJumpClick);
         dialog.removeEventListener('pointerdown', onTap);
@@ -1118,6 +1121,8 @@ const icePond = document.getElementById('ice-pond');
 const testIce = document.getElementById('test-ice');
 const iceShards = document.getElementById('ice-pond-shards');
 const iceStatus = document.getElementById('ice-pond-status');
+const iceBreakMap = document.getElementById('ice-break-map');
+const iceBreakPlayer = document.getElementById('ice-break-player');
 const iceShakeAudio = preloadGameAudio(new Audio('audio/ice_shake.mp3'));
 const iceBreakAudio = preloadGameAudio(new Audio('audio/ice_break.mp3'));
 iceShakeAudio.loop = true;
@@ -1135,6 +1140,7 @@ document.getElementById('open-ice-pond').addEventListener('click', () => {
     testIce.classList.remove('is-shaking', 'is-broken');
     iceShards.hidden = true;
     iceShards.replaceChildren();
+    iceBreakMap.hidden = true;
     iceStatus.textContent = 'Tap the ice to see if it holds.';
     actionsMenu.close();
     icePond.showModal();
@@ -1168,13 +1174,15 @@ testIce.addEventListener('click', async () => {
         iceShakeAudio.pause();
         testIce.classList.remove('is-shaking');
         if (!icePond.open) return;
-        if (Math.random() < .2) {
+        if (Math.random() < .25) {
             testIce.classList.add('is-broken');
             const image = testIce.querySelector('img');
             iceShards.replaceChildren(...Array.from({ length: 4 }, () => image.cloneNode()));
             iceShards.hidden = false;
             playIcePondSound(iceBreakAudio);
-            iceStatus.textContent = 'The ice broke! Everyone on the ice moves back to the Start space.';
+            iceBreakPlayer.src = document.getElementById('character-image').src;
+            iceBreakMap.hidden = false;
+            iceStatus.textContent = 'The ice broke! Everyone on the ice moves to the bottom right corner of the pond.';
         } else {
             iceStatus.textContent = 'The ice did not break.';
         }
@@ -1761,6 +1769,7 @@ const chanceStatus = document.getElementById('chance-time-status');
 const chanceDone = document.getElementById('chance-time-done');
 const diceSound = preloadGameAudio(document.getElementById('diceAudio'));
 const coinImpactAudio = preloadGameAudio(new Audio('audio/coin_sound_best.mp3'));
+const booSprayAudio = preloadGameAudio(new Audio('audio/spray.mp3'));
 const chanceMusic = createLoopingMusic('audio/chance_time_music.mp3');
 const booMusic = createLoopingMusic('audio/boo_music.mp3');
 const bowserDiceMusic = createLoopingMusic('audio/koopa_event_music.mp3');
@@ -1769,6 +1778,7 @@ const shyGuyMusic = createLoopingMusic('audio/shy_guy_music.mp3');
 const battleMusic = createLoopingMusic('audio/battle_music.mp3');
 const genieLampMusic = createLoopingMusic('audio/genie_lamp_music.mp3');
 const blueLampMusic = createLoopingMusic('audio/blue_lamp_music.mp3');
+const snowballMusic = createLoopingMusic('audio/snow_ball_game.mp3');
 
 function createLoopingMusic(path) {
     const audio = preloadGameAudio(new Audio(path));
@@ -2011,10 +2021,13 @@ function setupCoinWheel(wheel, first, last, signal) {
         scrollToRow(index);
     }, { signal });
 
-    scrollToRow(0);
+    const defaultIndex = boundIndex((COIN_WHEEL_STEP - first) / COIN_WHEEL_STEP);
+    const reset = () => scrollToRow(defaultIndex);
+
+    reset();
     return {
         read: () => first + centeredIndex() * COIN_WHEEL_STEP,
-        reset: () => scrollToRow(0)
+        reset
     };
 }
 
@@ -3278,7 +3291,9 @@ function characterChoice(player, onClick, listen) {
 }
 
 function renderCharacterOptions(options, onSelect, listen, includeSelf = false) {
-    const roster = activePlayers.length >= 2 ? activePlayers : Object.keys(chancePlayers);
+    const roster = activePlayers.length >= 2
+        ? [...new Set([...activePlayers, 'bowser'])]
+        : Object.keys(chancePlayers);
     const ownCharacter = Object.hasOwn(chancePlayers, character) ? character : 'mario';
     const candidates = includeSelf
         ? [...new Set([ownCharacter, ...roster])]
@@ -3320,15 +3335,11 @@ function openDuelingGlove(dialog, slot) {
         opponents.hidden = true;
         form.hidden = false;
         message.textContent = `Duel ${player.name}. Wager only what both players can handle.`;
-        wheel.hidden = max < COIN_WHEEL_STEP;
-        confirmWager.disabled = wheel.hidden;
-        limit.textContent = wheel.hidden ? 'You need at least 5 coins to duel.' : '';
-        if (!wheel.hidden) {
-            wagerAmount = setupCoinWheel(wheel, COIN_WHEEL_STEP, max, handlers.signal).read;
-            wheel.focus();
-        } else {
-            cancel.querySelector('button').focus();
-        }
+        wheel.hidden = false;
+        confirmWager.disabled = false;
+        limit.textContent = '';
+        wagerAmount = setupCoinWheel(wheel, 0, max, handlers.signal).read;
+        wheel.focus();
     }, listen);
 
     form.addEventListener('submit', event => {
@@ -3349,7 +3360,7 @@ function openDuelingGlove(dialog, slot) {
             setSlotItem(slot, 'Item');
             saveState();
             dialog.close();
-            await revealLandingCoins(coinCounter, won ? amount : -amount);
+            if (amount > 0) await revealLandingCoins(coinCounter, won ? amount : -amount);
         }
 
         winners.append(
@@ -3582,7 +3593,15 @@ async function playBooSpray(dialog) {
     dialog.showModal();
 
     try {
-        await new Promise(resolve => sprayButton.addEventListener('click', resolve, { once: true }));
+        await new Promise(resolve => {
+            sprayButton.addEventListener('click', () => {
+                if (!diceSound.muted) {
+                    booSprayAudio.currentTime = 0;
+                    booSprayAudio.play().catch(() => {});
+                }
+                resolve();
+            }, { once: true });
+        });
         sprayButton.disabled = true;
         result.textContent = '';
         if (!reduceMotion) {
@@ -3783,7 +3802,7 @@ window.addEventListener('click', event => {
 const gameGuyDialog = document.getElementById('game-guy-game');
 let gameGuyPlaying = false;
 
-async function playGameGuy({ fromLanding = false } = {}) {
+async function playGameGuy({ fromLanding = false, fromActions = false } = {}) {
     if (!gameGuyDialog || gameGuyPlaying || (movementPending && !fromLanding) || rewardRollPending || abilityReveal.open) return;
     gameGuyPlaying = true;
     const counter = document.getElementById('coin_drop_down');
@@ -3792,6 +3811,8 @@ async function playGameGuy({ fromLanding = false } = {}) {
     const afterWin = document.getElementById('game-guy-after-win');
     const keep = document.getElementById('game-guy-keep');
     const double = document.getElementById('game-guy-double');
+    const cancel = document.getElementById('game-guy-cancel');
+    let canCancel = fromActions;
     const preventDismiss = event => event.preventDefault();
 
     function selectButton(buttons) {
@@ -3813,11 +3834,17 @@ async function playGameGuy({ fromLanding = false } = {}) {
             message.textContent = 'Pick a chest. Find Boo and lose all your coins. Find a coin and double them.';
             chests.hidden = false;
             afterWin.hidden = true;
+            cancel.hidden = !canCancel;
             if (!gameGuyDialog.open) gameGuyDialog.showModal();
             if (!shyGuyMusic.playing) shyGuyMusic.start();
 
             const winningChest = Math.random() < .5 ? 0 : 1;
-            const choice = await selectButton(Array.from(chests.querySelectorAll('button')));
+            const buttons = Array.from(chests.querySelectorAll('button'));
+            if (canCancel) buttons.push(cancel);
+            const choice = await selectButton(buttons);
+            if (choice === cancel) return true;
+            canCancel = false;
+            cancel.hidden = true;
             const won = Number(choice.dataset.chest) === winningChest;
             const balance = Number(counter.value);
             const change = won ? Math.min(balance, MAX_COINS - balance) : -balance;
@@ -3851,7 +3878,8 @@ async function playGameGuy({ fromLanding = false } = {}) {
     }
 }
 
-document.getElementById('open-game-guy')?.addEventListener('click', () => {
+document.getElementById('open-game-guy')?.addEventListener('click', async () => {
     actionsMenu.close();
-    playGameGuy();
+    const canceled = await playGameGuy({ fromActions: true });
+    if (canceled) actionsMenu.showModal();
 });
