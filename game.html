@@ -134,6 +134,45 @@
             <form method="dialog" class="item-dialog-actions"><button id="close-star-action">Done</button></form>
         </dialog>
 
+        <dialog id="boo-choice-menu" class="item-dialog action-dialog" aria-labelledby="boo-choice-title">
+            <h3 id="boo-choice-title">Boo</h3>
+            <div class="item-dialog-actions">
+                <button type="button" id="open-boo-steal"><i class="fa-solid fa-user-secret fa-fw" aria-hidden="true"></i> Steal!</button>
+                <button type="button" id="open-boo-block"><span class="boo-block-shield" aria-hidden="true"></span> Block!</button>
+            </div>
+            <form method="dialog" class="item-dialog-actions"><button>Cancel</button></form>
+        </dialog>
+
+        <dialog id="boo-steal-menu" class="item-dialog action-dialog" aria-labelledby="boo-steal-title">
+            <h3 id="boo-steal-title">Boo's Services</h3>
+            <div id="boo-steal-options" class="item-dialog-actions">
+                <button type="button" data-steal="coins">
+                    <span class="boo-steal-reward">Steal Coins<img src="images/coin.svg" alt=""></span>
+                    <span class="boo-steal-cost">Free</span>
+                </button>
+                <button type="button" data-steal="star">
+                    <span class="boo-steal-reward">Steal a Star<img src="images/star.svg" alt=""></span>
+                    <span class="boo-steal-cost">Cost: -50 coins</span>
+                </button>
+            </div>
+            <p id="boo-steal-summary" role="status" hidden></p>
+            <div class="item-dialog-actions">
+                <form method="dialog"><button id="close-boo-steal">Cancel</button></form>
+            </div>
+        </dialog>
+
+        <dialog id="boo-star-appearance" aria-label="Boo appears"></dialog>
+
+        <dialog id="boo-coin-collection" class="item-dialog action-dialog" aria-labelledby="boo-coin-collection-title">
+            <h3 id="boo-coin-collection-title">Collect Stolen Coins</h3>
+            <p>Have the player of your choice open Actions, tap Boo, then choose Block! to try to reduce how many coins Boo steals.</p>
+            <p>Enter the number of coins Boo actually took.</p>
+            <div id="boo-coin-wheel" class="coin-wheel" tabindex="0" role="listbox" aria-label="Coins stolen" autofocus></div>
+            <form method="dialog" class="item-dialog-actions">
+                <button type="submit">Collect Coins</button>
+            </form>
+        </dialog>
+
         <dialog id="boo-action" class="item-dialog action-dialog" aria-labelledby="boo-action-title">
             <h3 id="boo-action-title">Boo</h3>
             <p id="boo-action-hint">Tap white Boo fast to save coins. Avoid red Boo!</p>
@@ -374,6 +413,8 @@
             <p id="ability-description"></p>
             <form method="dialog" class="item-dialog-actions">
                 <button type="submit" autofocus>Cancel</button>
+                <button type="button" id="use-online-shopper" hidden>Use</button>
+                <button type="button" id="use-skipper" hidden>Use</button>
                 <button type="button" id="change-ability">Change</button>
             </form>
         </dialog>
@@ -680,6 +721,7 @@
                     <img src="" id="die-0" alt="Dice Image">
                 </div>
             </div>
+            <p id="skipper-status" role="status" hidden></p>
             <div id="movement-bonus" role="status" hidden>
                 <img id="pending-red-mushroom" src="images/items/mushroom_red_blank.png" alt="" hidden>
                 <img id="pending-gold-mushroom" src="images/items/mushroom_gold_blank.png" alt="" hidden>

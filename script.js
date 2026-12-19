@@ -2,6 +2,7 @@ let moveDice = document.querySelectorAll(".dice-wrapper");
 const itemSlots = Array.from(document.querySelectorAll('.item-slot'));
 let totalMoves = 0;
 let lastMovementRoll = null;
+let skipperFirstRoll = null;
 let pendingMushrooms = { red: 0, gold: 0 };
 let selectedAbility = null;
 let rollType = 'move'; // Default roll type
@@ -71,6 +72,7 @@ function saveState() {
         currentTurn,
         totalMoves,
         lastMovementRoll,
+        skipperFirstRoll,
         pendingMushrooms,
         selectedAbility,
         activePlayers,
@@ -109,6 +111,10 @@ function loadState() {
         currentTurn = Math.min(MAX_TURNS, Number(state.turnValue ?? state.currentTurn) || 0);
         totalMoves    = state.totalMoves    ?? 0;
         lastMovementRoll = state.lastMovementRoll ?? null;
+        const savedSkipperRoll = state.skipperFirstRoll;
+        skipperFirstRoll = currentTurn <= MAX_TURNS - 2
+            && Number.isSafeInteger(savedSkipperRoll) && savedSkipperRoll >= 0 ? savedSkipperRoll : null;
+        renderSkipperStatus();
         const savedBonus = state.pendingMovementBonus;
         const legacyBonus = Number.isSafeInteger(savedBonus) && savedBonus > 0 ? savedBonus : 0;
         pendingMushrooms = { red: Math.floor(legacyBonus / 5) % 2, gold: Math.floor(legacyBonus / 10) };
@@ -158,6 +164,8 @@ function resetGameState() {
     currentTurn = 0;
     totalMoves = 0;
     lastMovementRoll = null;
+    skipperFirstRoll = null;
+    renderSkipperStatus();
     pendingMushrooms = { red: 0, gold: 0 };
     renderMovementBonus();
     selectedAbility = null;
@@ -687,7 +695,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const starDropdown = document.getElementById('star_drop_down');
   const coinDropdown = document.getElementById('coin_drop_down');
   turnDropdown?.addEventListener('change', () => {
-    if (movementPending) {
+    if (movementPending || skipperFirstRoll !== null) {
       turnDropdown.value = String(currentTurn);
       return;
     }
@@ -768,10 +776,62 @@ function recordMovementRoll(value, image) {
     document.querySelector('#die-0').src = image;
 }
 
-function finishMovementRoll(value, image, spaceDelay) {
-    document.getElementById('die-0').dataset.value = value;
+function renderSkipperStatus() {
+    const status = document.getElementById('skipper-status');
+    const waitingForSecondRoll = skipperFirstRoll > 0;
+    status.hidden = skipperFirstRoll === null;
+    status.classList.toggle('awaiting-second-roll', waitingForSecondRoll);
+    status.textContent = waitingForSecondRoll ? '1 / 2' : '0 / 2';
+    status.setAttribute('aria-label', waitingForSecondRoll
+        ? 'Skipper: one of two rolls complete'
+        : 'Skipper: two rolls available');
+    renderAbilitySlot();
+}
+
+async function finishMovementRoll(value, image, spaceDelay) {
+    const die = document.getElementById('die-0');
+    if (skipperFirstRoll === 0) {
+        skipperFirstRoll = value;
+        die.dataset.value = value;
+        renderSkipperStatus();
+        saveState();
+        movementPending = false;
+        return;
+    }
+
+    if (skipperFirstRoll !== null) {
+        const firstRoll = skipperFirstRoll;
+        die.dataset.value = value;
+        die.src = image;
+        await actionDelay(650);
+
+        const bonusName = `+${firstRoll}`;
+        try {
+            await showRewardReveal({
+                image: movementNumberImage(bonusName),
+                name: bonusName,
+                destination: die,
+                revealDuration: 1300,
+                movementBoost: true
+            });
+        } catch (error) {
+            console.error('Skipper roll animation failed:', error);
+        }
+
+        const combined = firstRoll + value;
+        console.log(`Skipper total: ${firstRoll} + ${value} = ${combined}`);
+        value = combined;
+        image = moveDiceImages[value] ?? extendedDiceImages[value - 11] ?? movementNumberImage(String(value), true);
+        spaceDelay = 550;
+        currentTurn += 2;
+        skipperFirstRoll = null;
+        renderSkipperStatus();
+    } else {
+        currentTurn++;
+    }
+
+    die.dataset.value = value;
     recordMovementRoll(value, image);
-    currentTurn++;
     updateTurnDropdown();
     saveState();
     setTimeout(showSpacesModal, spaceDelay);
@@ -785,9 +845,11 @@ function rollMovementDice(sides, getFace) {
     }
 
     movementPending = true;
+    const diceName = diceChoices[rollType];
     shakeDice();
     setTimeout(async () => {
         const value = Math.floor(Math.random() * sides) + 1;
+        console.log(`${diceName} roll: ${value}`);
         const die = document.getElementById('die-0');
         const bonus = pendingMushrooms.red * 5 + pendingMushrooms.gold * 10;
         const total = value + bonus;
@@ -829,7 +891,7 @@ function rollMovementDice(sides, getFace) {
             }
         }
 
-        finishMovementRoll(total, face, bonus ? 550 : 1750);
+        await finishMovementRoll(total, face, bonus ? 550 : 1750);
     }, 1250);
 }
 
@@ -861,8 +923,9 @@ async function applyLandingEffect(space, landingAmount) {
 
 const STAR_COST = 20;
 
-async function buyStar(coinCounter) {
-    await revealLandingCoins(coinCounter, -STAR_COST);
+async function buyStar(coinCounter, cost = STAR_COST, beforeStar) {
+    await revealLandingCoins(coinCounter, -cost);
+    if (beforeStar) await beforeStar();
     await revealCounterChange(document.getElementById('star_drop_down'), 1, {
         image: 'images/star.svg',
         name: '+1 Star',
@@ -1454,11 +1517,154 @@ function resetBooMenu() {
     closeBoo.textContent = immune ? 'Done' : 'Cancel';
 }
 
+const booStealMenu = document.getElementById('boo-steal-menu');
+const booStealOptions = document.getElementById('boo-steal-options');
+const booStealSummary = document.getElementById('boo-steal-summary');
+const booStealClose = document.getElementById('close-boo-steal');
+const booChoiceMenu = document.getElementById('boo-choice-menu');
+const booCoinCollection = document.getElementById('boo-coin-collection');
+const booCoinWheel = document.getElementById('boo-coin-wheel');
+let booCoinSelector;
+
+booCoinCollection.addEventListener('cancel', event => event.preventDefault());
+
+function askBooCoinsStolen() {
+    booCoinCollection.showModal();
+    booCoinSelector ??= setupCoinWheel(booCoinWheel, 0, booCoinCharge(0));
+    booCoinSelector.reset();
+    return new Promise(resolve => {
+        booCoinCollection.querySelector('form').addEventListener('submit', event => {
+            event.preventDefault();
+            const amount = booCoinSelector.read();
+            booCoinCollection.close();
+            resolve(amount);
+        }, { once: true });
+    });
+}
+
+
+const booStealCosts = { coins: 0, star: 50 };
+
 document.getElementById('open-boo-action').addEventListener('click', () => {
     actionsMenu.close();
+    booChoiceMenu.showModal();
+    booMusic.start();
+});
+
+booChoiceMenu.addEventListener('close', () => {
+    if (!booChoiceMenu.open && !booStealMenu.open && !booAction.open && !rewardRollPending) {
+        booMusic.fadeOut();
+    }
+});
+
+booStealMenu.addEventListener('close', () => {
+    if (!booStealMenu.open && !rewardRollPending) booMusic.fadeOut();
+});
+
+document.getElementById('open-boo-steal').addEventListener('click', () => {
+    const balance = Number(document.getElementById('coin_drop_down').value);
+    booChoiceMenu.close();
+    booStealOptions.hidden = false;
+    for (const option of booStealOptions.querySelectorAll('button[data-steal]')) {
+        option.disabled = balance < booStealCosts[option.dataset.steal];
+    }
+    booStealSummary.hidden = true;
+    booStealClose.textContent = 'Cancel';
+    booStealMenu.showModal();
+});
+
+function createBooGhost(dialog, width, height) {
+    const ghost = new Image();
+    ghost.src = BOO_BELL_GHOST_IMAGE;
+    ghost.alt = '';
+    Object.assign(ghost.style, {
+        position: 'fixed',
+        left: '50%',
+        top: '50%',
+        translate: '-50% -50%',
+        transform: 'scale(.8)',
+        width,
+        height,
+        objectFit: 'contain',
+        zIndex: '2',
+        pointerEvents: 'none'
+    });
+    dialog.append(ghost);
+    return ghost;
+}
+
+function fadeBooGhost(ghost, from, to, duration = 2000) {
+    return ghost.animate([{ opacity: from }, { opacity: to }], {
+        duration,
+        fill: 'both'
+    }).finished;
+}
+
+async function revealBooBeforeStolenStar() {
+    const dialog = document.getElementById('boo-star-appearance');
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const size = 'min(calc(136vw - 64px), 432px, calc(100vw - 16px), calc(100dvh - 16px))';
+    const ghost = createBooGhost(dialog, size, size);
+    const keepOpen = event => event.preventDefault();
+    dialog.addEventListener('cancel', keepOpen);
+    dialog.showModal();
+
+    try {
+        if (!reduceMotion) await fadeBooGhost(ghost, 0, 1, 1000);
+        await actionDelay(500);
+        playBooLaugh();
+        if (!reduceMotion) await fadeBooGhost(ghost, 1, 0, 1000);
+    } finally {
+        ghost.remove();
+        dialog.close();
+        dialog.removeEventListener('cancel', keepOpen);
+    }
+}
+
+function openBooGame() {
     resetBooMenu();
     booAction.showModal();
-    booMusic.start();
+}
+
+booStealOptions.addEventListener('click', async event => {
+    const choice = event.target.closest('button[data-steal]');
+    if (!choice || choice.disabled || booStealOptions.hidden || !booStealMenu.open) return;
+
+    const cost = booStealCosts[choice.dataset.steal];
+    const counter = document.getElementById('coin_drop_down');
+    if (Number(counter.value) < cost) return;
+    if (choice.dataset.steal === 'coins') {
+        booStealMenu.close();
+        rewardRollPending = true;
+        try {
+            const stolen = await askBooCoinsStolen();
+            if (stolen > 0) await revealLandingCoins(counter, stolen);
+        } finally {
+            booMusic.fadeOut();
+            rewardRollPending = false;
+        }
+        return;
+    }
+
+    booStealMenu.close();
+    rewardRollPending = true;
+    try {
+        await buyStar(counter, cost, revealBooBeforeStolenStar);
+        booStealSummary.textContent = 'Paid 50 coins and gained 1 star. Have the other player subtract 1 star.';
+        booStealSummary.hidden = false;
+        booStealOptions.hidden = true;
+        booStealClose.textContent = 'Done';
+        booStealMenu.showModal();
+        booStealClose.focus();
+    } finally {
+        if (!booStealMenu.open) booMusic.fadeOut();
+        rewardRollPending = false;
+    }
+});
+
+document.getElementById('open-boo-block').addEventListener('click', () => {
+    booChoiceMenu.close();
+    openBooGame();
 });
 
 booAction.addEventListener('close', () => booMusic.fadeOut());
@@ -1495,9 +1701,10 @@ function positionBoo(target, cell) {
 }
 
 function booCoinCharge(hits) {
-    if (hits >= 12) return 15;
-    if (hits >= 7) return 20;
-    return 25;
+    if (hits >= 12) return 5;
+    if (hits >= 10) return 10;
+    if (hits >= 5) return 15;
+    return 20;
 }
 
 const booBellLaugh = preloadGameAudio(new Audio('audio/boo_laugh.mp3'));
@@ -1662,7 +1869,7 @@ async function playBooRound(practice) {
 
         const requestedLoss = booCoinCharge(booHits);
         if (practice) {
-            const feedback = { 25: 'Not great!', 20: 'Not bad!', 15: 'Great job!' };
+            const feedback = { 20: 'Not great!', 15: 'Not bad!', 10: 'Good job!', 5: 'Great job!' };
             booBoard.hidden = true;
             booStatus.textContent = `${feedback[requestedLoss]} Boo would take ${requestedLoss} coins.`;
             booHint.hidden = true;
@@ -2233,6 +2440,14 @@ function showDiceEvent(image, { name, description }) {
 function rollBowserOutcome(outcomes, images) {
     if (rewardRollPending || abilityReveal.open || diceEvent.open) return;
 
+    if (selectedAbility === 'bowser-immunization') {
+        showDiceEvent('images/abilities/bowser-immunization.png', {
+            name: 'Bowser Immunization',
+            description: "You're immune to Bowser. You can't roll Bowser Dice or Bowser Fury Dice."
+        });
+        return;
+    }
+
     rewardRollPending = true;
     if (!bowserDiceMusic.playing) bowserDiceMusic.start();
     shakeDice();
@@ -2436,7 +2651,10 @@ function renderAbilitySlot() {
     const image = abilitySlot.querySelector('img');
     const ability = abilities[selectedAbility];
     image.src = `images/abilities/${selectedAbility ?? 'ability-default'}.png`;
-    abilitySlot.setAttribute('aria-label', ability ? `Ability: ${ability.name}` : 'Roll a random ability');
+    const skipperReady = selectedAbility === 'skipper' && skipperFirstRoll !== null;
+    abilitySlot.classList.toggle('is-skipper-ready', skipperReady);
+    const label = ability ? `Ability: ${ability.name}` : 'Roll a random ability';
+    abilitySlot.setAttribute('aria-label', skipperReady ? `${label}, active` : label);
 }
 
 // Start loading game artwork as soon as the asset tables are available.
@@ -2532,8 +2750,26 @@ async function revealHiddenBlockReward(origin) {
     await revealItemReward(reward, { image: blockDiceImages[reward], name: reward, origin });
 }
 
-async function revealItemReward(item, reveal) {
-    let slot = itemSlots.find(itemSlot => itemSlot.dataset.item === 'Item');
+async function revealItemReward(item, reveal, price = 0, preferredSlot = null) {
+    let slot = preferredSlot ?? itemSlots.find(itemSlot => itemSlot.dataset.item === 'Item');
+
+    if (price > 0) {
+        if (!slot) {
+            const art = abilityRevealImage.closest('.ability-reveal-art');
+            art.hidden = true;
+            abilityRevealName.textContent = 'Choose an item to replace';
+            abilityReveal.showModal();
+            try {
+                slot = await chooseItemToReplace();
+            } finally {
+                abilityReveal.close();
+                art.hidden = false;
+            }
+        }
+        const counter = document.getElementById('coin_drop_down');
+        if (!slot || Number(counter.value) < price) return;
+        await revealLandingCoins(counter, -price);
+    }
 
     await showRewardReveal({
         ...reveal,
@@ -2667,7 +2903,23 @@ abilitySlot.addEventListener('click', () => {
     const ability = abilities[selectedAbility];
     document.getElementById('ability-name').textContent = ability.name;
     document.getElementById('ability-description').textContent = ability.description;
+    document.getElementById('use-online-shopper').hidden = selectedAbility !== 'online-shopper';
+    const useSkipper = document.getElementById('use-skipper');
+    useSkipper.hidden = selectedAbility !== 'skipper';
+    useSkipper.disabled = skipperFirstRoll !== null || currentTurn > MAX_TURNS - 2 || movementPending;
+    if (selectedAbility === 'skipper' && currentTurn > MAX_TURNS - 2) {
+        document.getElementById('ability-description').textContent = 'Skipper needs two turns remaining.';
+    }
     abilityDetails.showModal();
+});
+
+document.getElementById('use-skipper').addEventListener('click', () => {
+    if (selectedAbility !== 'skipper' || skipperFirstRoll !== null || movementPending ||
+        rewardRollPending || currentTurn > MAX_TURNS - 2) return;
+    skipperFirstRoll = 0;
+    renderSkipperStatus();
+    saveState();
+    abilityDetails.close();
 });
 
 document.getElementById('change-ability').addEventListener('click', () => {
@@ -2776,7 +3028,8 @@ async function useCustomMovement(slot, value, selectedImage) {
         flyingDie.remove();
         die.style.visibility = 'visible';
         setSlotItem(slot, 'Item');
-        finishMovementRoll(value, image, 550);
+        console.log(`Custom Mushroom roll: ${value}`);
+        await finishMovementRoll(value, image, 550);
     }
 }
 
@@ -3070,15 +3323,67 @@ const itemPicker = document.getElementById('item-picker');
 const itemDetails = document.getElementById('item-details');
 const itemOptions = document.getElementById('item-options');
 let activeItemSlot;
-let pickingPlunder = false;
+let itemPickerMode;
+const itemPrices = {
+    'Red Mushroom': 5,
+    'Key': 5,
+    'Warp Block': 5,
+    'Poison Mushroom': 5,
+    'Reverse Mushroom': 5,
+    'Gold Mushroom': 10,
+    'Mini Mushroom': 10,
+    'Custom Mushroom': 10,
+    'Dueling Glove': 10,
+    'Boo Spray': 10,
+    'Plunder Chest': 10,
+    'Blue Lamp': 10,
+    'Boo Bell': 15,
+    'Genie Lamp': 20,
+    // Reserved for rewards and Plunder Chest.
+    // 'Koopa Card': 30,
+    // 'Item Bag': 30,
+    // 'Lucky Charm': 30
+};
 
-function openItemPicker(plunder = false) {
-    pickingPlunder = plunder;
-    document.getElementById('item-picker-title').textContent = plunder
-        ? 'Which item did you take?'
-        : 'Select an Item';
+function pickerItemPrice(item) {
+    if (itemPickerMode === 'plunder') return 0;
+    const price = itemPrices[item] ?? 0;
+    if (itemPickerMode === 'online') return price + 5;
+    if (selectedAbility === 'coupon-clipper') {
+        const halfPrice = Math.round(price / 2 / COIN_WHEEL_STEP) * COIN_WHEEL_STEP;
+        return Math.max(COIN_WHEEL_STEP, halfPrice);
+    }
+    return price;
+}
+
+function openItemPicker(mode = 'shop') {
+    itemPickerMode = mode;
+    const plunder = mode === 'plunder';
+    const balance = Number(document.getElementById('coin_drop_down').value);
+    document.getElementById('item-picker-title').textContent = {
+        plunder: 'Which item did you take?',
+        shop: 'Select an Item',
+        online: 'Online Shopper'
+    }[mode];
+    itemPicker.classList.toggle('is-item-shop', !plunder);
+    for (const option of itemOptions.children) {
+        const item = option.dataset.item;
+        option.hidden = !plunder && !Object.hasOwn(itemPrices, item);
+        const cost = pickerItemPrice(item);
+        const price = option.querySelector('.item-picker-price');
+        price.hidden = plunder;
+        price.textContent = cost ? `${cost} coins` : 'Free';
+        option.disabled = balance < cost;
+        option.setAttribute('aria-label', plunder ? item : `${item}, ${price.textContent}`);
+    }
     itemPicker.showModal();
 }
+
+document.getElementById('use-online-shopper').addEventListener('click', () => {
+    if (selectedAbility !== 'online-shopper' || rewardRollPending) return;
+    abilityDetails.close();
+    openItemPicker('online');
+});
 
 itemSlots.forEach(slot => {
     slot.addEventListener('click', () => {
@@ -3104,12 +3409,16 @@ for (const item of Object.keys(itemImages)) {
     const image = document.createElement('img');
     image.src = itemImages[item];
     image.alt = '';
-    option.setAttribute('aria-label', item);
-    option.append(image);
+    option.dataset.item = item;
+    const priceLabel = document.createElement('span');
+    priceLabel.className = 'item-picker-price';
+    option.append(image, priceLabel);
 
     option.addEventListener('click', async () => {
-        if (!itemPicker.open) return;
-        if (pickingPlunder) {
+        if (!itemPicker.open || option.hidden || option.disabled) return;
+        const price = pickerItemPrice(item);
+        if (Number(document.getElementById('coin_drop_down').value) < price) return;
+        if (itemPickerMode === 'plunder') {
             setSlotItem(activeItemSlot, 'Item');
             saveState();
             itemPicker.close();
@@ -3117,9 +3426,14 @@ for (const item of Object.keys(itemImages)) {
             return;
         }
 
-        setSlotItem(activeItemSlot, item);
-        saveState();
+        const slot = itemPickerMode === 'shop' ? activeItemSlot : null;
         itemPicker.close();
+        rewardRollPending = true;
+        try {
+            await revealItemReward(item, { image: itemImages[item], name: item }, price, slot);
+        } finally {
+            rewardRollPending = false;
+        }
     });
 
     itemOptions.append(option);
@@ -3467,29 +3781,18 @@ function openBooBell(dialog, slot) {
         }, 2000);
 
         const bounds = bellImage.getBoundingClientRect();
-        ghost = new Image();
-        ghost.src = BOO_BELL_GHOST_IMAGE;
-        ghost.alt = '';
-        Object.assign(ghost.style, {
-            position: 'fixed',
-            left: '50%',
-            top: '50%',
-            translate: '-50% -50%',
-            transform: 'scale(.8)',
-            width: `min(${bounds.width * 4}px, calc(100vw - 16px))`,
-            height: `min(${bounds.height * 4}px, calc(100dvh - 16px))`,
-            objectFit: 'contain',
-            zIndex: '2',
-            pointerEvents: 'none'
-        });
-        dialog.append(ghost);
+        ghost = createBooGhost(
+            dialog,
+            `min(${bounds.width * 4}px, calc(100vw - 16px))`,
+            `min(${bounds.height * 4}px, calc(100dvh - 16px))`
+        );
 
         let bellFade;
         if (reduceMotion) {
             bellImage.style.visibility = 'hidden';
         } else {
             bellFade = bellImage.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 2000, fill: 'forwards' });
-            await ghost.animate([{ opacity: 0 }, { opacity: 1 }], 2000).finished;
+            await fadeBooGhost(ghost, 0, 1);
         }
         if (!handlers.signal.aborted) await actionDelay(1000);
         bellFade?.cancel();
@@ -3507,7 +3810,7 @@ function openBooBell(dialog, slot) {
         if (ghost) {
             options.inert = true;
             await Promise.all([
-                ghost.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 2000, fill: 'forwards' }).finished,
+                fadeBooGhost(ghost, 1, 0),
                 options.animate([{ opacity: 0 }, { opacity: 1 }], 2000).finished
             ]);
             ghost.remove();
@@ -3546,7 +3849,7 @@ function openBooBell(dialog, slot) {
             flight.getAnimations().forEach(animation => animation.cancel());
             launch.hidden = true;
             landedBoo.style.visibility = '';
-            message.textContent = `Have ${target.name} open Actions and tap Boo on their device.`;
+            message.textContent = `Have ${target.name} open Actions, tap Boo, then choose Block! on their device.`;
             sending = false;
             close.textContent = 'Done';
             close.hidden = false;
@@ -3733,7 +4036,7 @@ document.getElementById('use-item').addEventListener('click', async () => {
 
     if (item === 'Plunder Chest') {
         itemDetails.close();
-        openItemPicker(true);
+        openItemPicker('plunder');
         return;
     }
 

@@ -2308,3 +2308,148 @@ body:has(#ability-reveal[open].is-item-bag-reward) #item-bag-dialog::backdrop {
         transform: rotate(0);
     }
 }
+
+#boo-steal-options {
+    flex-direction: column;
+    width: min(100%, 320px);
+    margin: 16px auto 0;
+}
+
+#boo-steal-options button,
+.boo-steal-reward,
+.boo-steal-cost {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+#boo-steal-options button {
+    justify-content: space-between;
+}
+
+.boo-steal-reward img,
+.boo-steal-cost img {
+    width: 24px;
+    height: 24px;
+}
+
+#boo-steal-options[hidden] {
+    display: none;
+}
+
+#boo-steal-options button:disabled {
+    opacity: .45;
+    cursor: default;
+}
+
+.boo-steal-cost {
+    font-size: .875em;
+}
+
+#boo-star-appearance {
+    border: 0;
+    padding: 0;
+    background: transparent;
+    overflow: visible;
+}
+
+#boo-star-appearance::backdrop {
+    background: rgb(0 0 0 / .5);
+}
+
+.boo-block-shield {
+    display: inline-block;
+    width: 1em;
+    height: 1em;
+    vertical-align: -.12em;
+    background: currentColor;
+    clip-path: polygon(50% 0, 95% 15%, 95% 48%, 85% 72%, 70% 87%, 50% 100%, 30% 87%, 15% 72%, 5% 48%, 5% 15%);
+}
+
+#item-picker.is-item-shop {
+    width: min(calc(100% - 16px), 540px);
+    padding: clamp(10px, 3vw, 20px);
+}
+
+#item-picker.is-item-shop #item-options {
+    --item-size: clamp(48px, 12vw, 90px);
+    --item-gap: clamp(12px, 4vw, 32px);
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--item-gap);
+    width: min(100%, calc(3 * var(--item-size) + 2 * var(--item-gap)));
+    margin: 18px auto 0;
+}
+
+#item-picker.is-item-shop #item-options button {
+    width: 100%;
+    height: auto;
+    margin: 0;
+}
+
+#item-picker.is-item-shop #item-options img {
+    height: auto;
+    aspect-ratio: 1;
+}
+
+.item-picker-price {
+    display: block;
+    margin-top: 4px;
+    font-size: clamp(.7rem, 2.8vw, .95rem);
+    white-space: nowrap;
+}
+
+.item-picker-price[hidden] {
+    display: none;
+}
+
+#item-options button:disabled {
+    opacity: .45;
+    cursor: default;
+}
+
+#ability-slot.is-skipper-ready {
+    position: relative;
+}
+
+#ability-slot.is-skipper-ready::after {
+    content: "\2713";
+    position: absolute;
+    top: 2px;
+    right: 2px;
+    display: grid;
+    place-items: center;
+    width: clamp(13px, 3.6vw, 20px);
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: #087a37;
+    color: white;
+    font-size: clamp(10px, 2.8vw, 16px);
+    font-weight: bold;
+    line-height: 1;
+    pointer-events: none;
+}
+
+#skipper-status {
+    position: absolute;
+    bottom: 100%;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 1;
+    margin: 0 0 2px;
+    color: #000;
+    font-size: clamp(.75rem, 3vw, 1rem);
+    font-weight: 700;
+    white-space: nowrap;
+    pointer-events: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .movement-dice-area:has(#skipper-status.awaiting-second-roll:not([hidden])) .diceContainer {
+        animation: skipper-second-roll-pulse .65s ease-in-out 2;
+    }
+}
+
+@keyframes skipper-second-roll-pulse {
+    50% { box-shadow: 0 0 0 4px rgb(0 0 0 / .4), 0 3vmin 7vmin rgba(50, 50, 50, .2); }
+}
