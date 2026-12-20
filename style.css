@@ -2387,6 +2387,13 @@ body:has(#ability-reveal[open].is-item-bag-reward) #item-bag-dialog::backdrop {
     cursor: default;
 }
 
+#mr-blizzard-pay:disabled {
+    background: #e8e8e8;
+    color: #666;
+    filter: grayscale(1);
+    cursor: not-allowed;
+}
+
 .boo-steal-cost {
     font-size: .875em;
 }
