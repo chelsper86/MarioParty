@@ -36,7 +36,8 @@
         <dialog id="snowball-game" class="item-dialog" aria-labelledby="snowball-title">
             <h3 id="snowball-title">Snowball Jump</h3>
             <p id="snowball-instructions">Jump over all three snowballs. Tap anywhere on the screen or press Space to jump.</p>
-            <button type="button" id="snowball-track" aria-label="Jump over the snowball" aria-describedby="snowball-instructions" disabled>
+            <button type="button" id="snowball-track" aria-label="Jump over the snowball" aria-describedby="snowball-direction snowball-instructions" disabled>
+                <span id="snowball-direction" role="img"></span>
                 <img id="snowball-player" alt="">
                 <span id="snowball" aria-hidden="true" hidden></span>
             </button>
@@ -45,7 +46,7 @@
                 <button type="button" id="practice-snowball">Practice</button>
                 <button type="button" id="retry-snowball" hidden>Try Again</button>
                 <button type="button" id="start-snowball">Start</button>
-                <button type="button" id="done-snowball" hidden>Done</button>
+                <button type="button" id="done-snowball" hidden data-modal-dismiss="Close window">Done</button>
             </div>
         </dialog>
 
@@ -64,8 +65,34 @@
                 <button type="button" id="open-ice-pond" class="action-icon">
                     <img src="images/ice_pond.png" alt="">Ice Pond
                 </button>
+                <button type="button" id="open-mr-blizzard" class="action-icon">
+                    <img src="images/mr_blizzard.png" alt="">Mr. Blizzard
+                </button>
             </div>
-            <form method="dialog" class="item-dialog-actions"><button>Close</button></form>
+            <form method="dialog" class="item-dialog-actions"><button data-modal-dismiss="Close window">Close</button></form>
+        </dialog>
+
+        <dialog id="mr-blizzard-menu" class="item-dialog action-dialog" aria-labelledby="mr-blizzard-title">
+            <h3 id="mr-blizzard-title">Mr. Blizzard</h3>
+            <section id="mr-blizzard-choices">
+                <div class="item-dialog-actions">
+                    <button type="button" id="mr-blizzard-send"><i class="fa-solid fa-paper-plane fa-fw" aria-hidden="true"></i> Send!</button>
+                    <button type="button" id="mr-blizzard-defend"><span class="boo-block-shield" aria-hidden="true"></span> Defend!</button>
+                </div>
+                <form method="dialog" class="item-dialog-actions"><button data-modal-dismiss="Close window">Cancel</button></form>
+            </section>
+            <section id="mr-blizzard-confirm" hidden>
+                <p>Send Mr. Blizzard after another player?</p>
+                <p id="mr-blizzard-insufficient" hidden>You need 5 coins to send Mr. Blizzard.</p>
+                <form method="dialog" class="item-dialog-actions">
+                    <button type="button" id="mr-blizzard-pay"><span class="boo-steal-cost">Yes, Pay 5 Coins <img src="images/coin.svg" alt=""></span></button>
+                    <button type="submit" id="mr-blizzard-no" data-modal-dismiss="Decline and close">No</button>
+                </form>
+            </section>
+            <section id="mr-blizzard-sent" hidden>
+                <p>Have the player of your choice open <strong>Actions</strong>, tap <strong>Mr. Blizzard</strong>, then tap <strong>Defend!</strong></p>
+                <form method="dialog" class="item-dialog-actions"><button id="mr-blizzard-done" data-modal-dismiss="Close window">Done</button></form>
+            </section>
         </dialog>
 
         <dialog id="ice-pond" class="item-dialog action-dialog" aria-labelledby="ice-pond-title">
@@ -81,7 +108,7 @@
                 <div id="ice-pond-shards" aria-hidden="true" hidden></div>
             </div>
             <p id="ice-pond-status" role="status">Tap the ice to see if it holds.</p>
-            <form method="dialog" class="item-dialog-actions"><button>Close</button></form>
+            <form method="dialog" class="item-dialog-actions"><button data-modal-dismiss="Close window">Close</button></form>
         </dialog>
 
         <dialog id="game-guy-target-dialog" class="item-dialog action-dialog" aria-labelledby="game-guy-target-title">
@@ -90,7 +117,7 @@
             <div id="game-guy-targets"></div>
             <div class="item-dialog-actions">
                 <button type="button" id="game-guy-send" hidden>Confirm</button>
-                <form method="dialog"><button id="game-guy-target-close">Cancel</button></form>
+                <form method="dialog"><button id="game-guy-target-close" data-modal-dismiss="Close window">Cancel</button></form>
             </div>
         </dialog>
 
@@ -106,10 +133,10 @@
                 </button>
             </div>
             <div class="item-dialog-actions">
-                <button type="button" id="game-guy-cancel" hidden>Cancel</button>
+                <button type="button" id="game-guy-cancel" hidden data-modal-dismiss="Close window">Cancel</button>
             </div>
             <div id="game-guy-after-win" class="item-dialog-actions" hidden>
-                <button type="button" id="game-guy-keep">Keep Coins</button>
+                <button type="button" id="game-guy-keep" data-modal-dismiss="Keep coins and close">Keep Coins</button>
                 <button type="button" id="game-guy-double">Double or Nothing</button>
             </div>
         </dialog>
@@ -131,7 +158,7 @@
                 <span id="blue-lamp-smoke" aria-hidden="true" hidden></span>
             </div>
             <p id="star-action-result" role="status"></p>
-            <form method="dialog" class="item-dialog-actions"><button id="close-star-action">Done</button></form>
+            <form method="dialog" class="item-dialog-actions"><button id="close-star-action" data-modal-dismiss="Close window">Done</button></form>
         </dialog>
 
         <dialog id="boo-choice-menu" class="item-dialog action-dialog" aria-labelledby="boo-choice-title">
@@ -140,7 +167,7 @@
                 <button type="button" id="open-boo-steal"><i class="fa-solid fa-user-secret fa-fw" aria-hidden="true"></i> Steal!</button>
                 <button type="button" id="open-boo-block"><span class="boo-block-shield" aria-hidden="true"></span> Block!</button>
             </div>
-            <form method="dialog" class="item-dialog-actions"><button>Cancel</button></form>
+            <form method="dialog" class="item-dialog-actions"><button data-modal-dismiss="Close window">Cancel</button></form>
         </dialog>
 
         <dialog id="boo-steal-menu" class="item-dialog action-dialog" aria-labelledby="boo-steal-title">
@@ -157,7 +184,7 @@
             </div>
             <p id="boo-steal-summary" role="status" hidden></p>
             <div class="item-dialog-actions">
-                <form method="dialog"><button id="close-boo-steal">Cancel</button></form>
+                <form method="dialog"><button id="close-boo-steal" data-modal-dismiss="Close window">Cancel</button></form>
             </div>
         </dialog>
 
@@ -165,7 +192,7 @@
 
         <dialog id="boo-coin-collection" class="item-dialog action-dialog" aria-labelledby="boo-coin-collection-title">
             <h3 id="boo-coin-collection-title">Collect Stolen Coins</h3>
-            <p>Have the player of your choice open Actions, tap Boo, then choose Block! to try to reduce how many coins Boo steals.</p>
+            <p>Have the player of your choice open <strong>Actions</strong>, tap <strong>Boo</strong>, then choose <strong>Block!</strong> to try to reduce how many coins Boo steals.</p>
             <p>Enter the number of coins Boo actually took.</p>
             <div id="boo-coin-wheel" class="coin-wheel" tabindex="0" role="listbox" aria-label="Coins stolen" autofocus></div>
             <form method="dialog" class="item-dialog-actions">
@@ -196,7 +223,7 @@
                 <button type="button" id="retry-boo-practice" hidden>Try Again</button>
                 <button type="button" id="done-boo-practice" hidden>Done</button>
                 <button type="button" id="start-boo-action">Start</button>
-                <form method="dialog"><button id="close-boo-action">Cancel</button></form>
+                <form method="dialog"><button id="close-boo-action" data-modal-dismiss="Close window">Cancel</button></form>
             </div>
         </dialog>
 
@@ -218,7 +245,7 @@
                 </button>
                 <span class="chance-reel-result"></span>
             </div>
-            <div class="item-dialog-actions"><button type="button" id="done-warp-block" hidden>Done</button></div>
+            <div class="item-dialog-actions"><button type="button" id="done-warp-block" hidden data-modal-dismiss="Close window">Done</button></div>
         </dialog>
 
         <dialog id="chance-time" class="item-dialog" aria-labelledby="chance-time-title">
@@ -248,7 +275,7 @@
                 </div>
             </div>
             <div class="item-dialog-actions">
-                <button id="chance-time-done" type="button" hidden>Done</button>
+                <button id="chance-time-done" type="button" hidden data-modal-dismiss="Close window">Done</button>
             </div>
         </dialog>
 
@@ -260,7 +287,7 @@
             <p id="battle-payout-result" role="status"></p>
             <form method="dialog" class="item-dialog-actions">
                 <button type="button" id="battle-payout-next">Show Payouts</button>
-                <button type="submit" id="battle-payout-done" hidden>Done</button>
+                <button type="submit" id="battle-payout-done" hidden data-modal-dismiss="Close window">Done</button>
             </form>
         </dialog>
 
@@ -274,9 +301,18 @@
 
         <dialog id="item-picker" class="item-dialog" aria-labelledby="item-picker-title">
             <h3 id="item-picker-title">Select an Item</h3>
+            <div id="item-shop-choices" class="action-choices" hidden>
+                <button type="button" class="action-icon" data-shop="toad">
+                    <img src="images/dice/dice_shop_toad_default.png" alt="">Toad Shop
+                </button>
+                <button type="button" class="action-icon" data-shop="bowser">
+                    <img src="images/dice/dice_shop_bowser_default.png" alt="">Bowser Shop
+                </button>
+            </div>
             <div id="item-options"></div>
             <form method="dialog" class="item-dialog-actions">
-                <button type="submit" autofocus>Cancel</button>
+                <button type="button" id="item-shop-back" hidden>Back</button>
+                <button type="submit" autofocus data-modal-dismiss="Close window">Cancel</button>
             </form>
         </dialog>
         <dialog id="boo-spray-dialog" class="item-dialog action-dialog" aria-labelledby="boo-spray-title">
@@ -289,7 +325,7 @@
                 <img id="boo-spray-target" src="images/boo_main_img.png" alt="Boo">
             </div>
             <p id="boo-spray-result" role="status"></p>
-            <div class="item-dialog-actions"><button type="button" id="done-boo-spray" hidden>Done</button></div>
+            <div class="item-dialog-actions"><button type="button" id="done-boo-spray" hidden data-modal-dismiss="Close window">Done</button></div>
         </dialog>
 
         <dialog id="dueling-glove-dialog" class="item-dialog action-dialog" aria-labelledby="duel-title">
@@ -302,7 +338,7 @@
                 <div class="item-dialog-actions"><button id="confirm-duel-wager" type="submit" disabled>Confirm Wager</button></div>
             </form>
             <div id="duel-winners" hidden></div>
-            <form method="dialog" class="item-dialog-actions" id="cancel-duel"><button>Cancel</button></form>
+            <form method="dialog" class="item-dialog-actions" id="cancel-duel"><button data-modal-dismiss="Close window">Cancel</button></form>
         </dialog>
 
         <dialog id="boo-bell-dialog" class="item-dialog action-dialog" aria-labelledby="boo-bell-title">
@@ -324,7 +360,7 @@
             <img id="boo-bell-flight" src="images/boo_char_select.png" alt="" hidden>
             <div class="item-dialog-actions">
                 <button type="button" id="send-boo-bell" hidden>Send</button>
-                <form method="dialog"><button id="close-boo-bell">Cancel</button></form>
+                <form method="dialog"><button id="close-boo-bell" data-modal-dismiss="Close window">Cancel</button></form>
             </div>
         </dialog>
 
@@ -332,7 +368,7 @@
             <h3 id="star-purchase-title">Buy a Star?</h3>
             <p id="star-purchase-message"></p>
             <form method="dialog" class="item-dialog-actions">
-                <button type="submit" value="skip" autofocus>No</button>
+                <button type="submit" value="skip" autofocus data-modal-dismiss="Skip star purchase">No</button>
                 <button type="submit" value="buy">Yes</button>
             </form>
         </dialog>
@@ -340,7 +376,7 @@
             <h3 id="genie-confirm-title">Use the Genie Lamp?</h3>
             <p id="genie-confirm-message">A star costs 20 coins. You can still use the lamp to travel there.</p>
             <form method="dialog" class="item-dialog-actions">
-                <button type="submit" value="cancel" autofocus>Cancel</button>
+                <button type="submit" value="cancel" autofocus data-modal-dismiss="Close window">Cancel</button>
                 <button type="submit" value="travel">Use Lamp</button>
             </form>
         </dialog>
@@ -365,7 +401,7 @@
             </div>
             <img id="genie-flight" alt="" hidden>
             <p id="genie-lamp-result" role="status"></p>
-            <div class="item-dialog-actions"><button id="done-genie-lamp" type="button" hidden>Done</button></div>
+            <div class="item-dialog-actions"><button id="done-genie-lamp" type="button" hidden data-modal-dismiss="Close window">Done</button></div>
         </dialog>
 
         <dialog id="item-bag-dialog" class="item-dialog" aria-labelledby="item-bag-title" aria-describedby="item-bag-count">
@@ -379,7 +415,7 @@
             <h3 id="item-name"></h3>
             <p id="item-description"></p>
             <form method="dialog" class="item-dialog-actions">
-                <button type="submit" autofocus>Cancel</button>
+                <button type="submit" autofocus data-modal-dismiss="Close window">Cancel</button>
                 <button type="button" id="use-item">Use</button>
             </form>
         </dialog>
@@ -387,7 +423,7 @@
             <h3 id="dice-picker-title">Choose Dice</h3>
             <div id="dice-options"></div>
             <form method="dialog" class="item-dialog-actions">
-                <button type="submit" autofocus>Cancel</button>
+                <button type="submit" autofocus data-modal-dismiss="Close window">Cancel</button>
             </form>
         </dialog>
         <dialog id="ability-reveal" class="item-dialog" aria-labelledby="ability-reveal-name">
@@ -399,7 +435,7 @@
                 <h4 id="reward-swap-title">Item slots are full</h4>
                 <p>Choose an item to replace, or keep your current items.</p>
                 <div id="reward-swap-options"></div>
-                <button type="button" id="keep-current-items">Keep current items</button>
+                <button type="button" id="keep-current-items" data-modal-dismiss="Keep current items">Keep current items</button>
             </section>
         </dialog>
         <dialog id="dice-event" class="item-dialog" aria-labelledby="dice-event-title" aria-describedby="dice-event-description">
@@ -412,7 +448,7 @@
             <h3 id="ability-name"></h3>
             <p id="ability-description"></p>
             <form method="dialog" class="item-dialog-actions">
-                <button type="submit" autofocus>Cancel</button>
+                <button type="submit" autofocus data-modal-dismiss="Close window">Cancel</button>
                 <button type="button" id="use-online-shopper" hidden>Use</button>
                 <button type="button" id="use-skipper" hidden>Use</button>
                 <button type="button" id="change-ability">Change</button>
@@ -715,13 +751,13 @@
 <!--******************** Dice Container ********************-->
         <div class="movement-dice-area">
             <div class="diceContainer">
+                <p id="skipper-status" role="status" hidden></p>
     <!--******************** Dice Thumbnails ********************-->
                 <div id="diceThumbnailContainer"></div>
                 <div class="dice-wrapper">
                     <img src="" id="die-0" alt="Dice Image">
                 </div>
             </div>
-            <p id="skipper-status" role="status" hidden></p>
             <div id="movement-bonus" role="status" hidden>
                 <img id="pending-red-mushroom" src="images/items/mushroom_red_blank.png" alt="" hidden>
                 <img id="pending-gold-mushroom" src="images/items/mushroom_gold_blank.png" alt="" hidden>
@@ -799,7 +835,7 @@
                     <img src="images/chilly_waters.png" alt="Map of the Chilly Waters board">
                     <figcaption>Fair use screenshot, <a href="https://www.mariowiki.com/index.php?curid=72216">Link</a></figcaption>
                 </figure>
-                <form method="dialog" class="item-dialog-actions"><button autofocus>Close</button></form>
+                <form method="dialog" class="item-dialog-actions"><button autofocus data-modal-dismiss="Close window">Close</button></form>
             </dialog>
 
 <!--******************** Space Selection Modal ********************-->

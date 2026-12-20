@@ -978,6 +978,13 @@ async function playSnowballEvent() {
     const dialog = document.getElementById('snowball-game');
     if (!dialog) return;
 
+    const direction = Math.random() < 1 / 3 ? 'right' : 'left';
+    const travelSign = direction === 'right' ? 1 : -1;
+    const directionArrow = document.getElementById('snowball-direction');
+    dialog.dataset.direction = direction;
+    directionArrow.textContent = direction === 'right' ? '\u2192' : '\u2190';
+    directionArrow.setAttribute('aria-label', `Snowballs move ${direction}`);
+
     const track = document.getElementById('snowball-track');
     const ball = document.getElementById('snowball');
     const player = document.getElementById('snowball-player');
@@ -987,6 +994,7 @@ async function playSnowballEvent() {
     const practice = document.getElementById('practice-snowball');
     const retry = document.getElementById('retry-snowball');
     const done = document.getElementById('done-snowball');
+    delete done.dataset.modalDismiss;
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     let jump;
     let spin;
@@ -1078,8 +1086,8 @@ async function playSnowballEvent() {
                 jump?.cancel();
                 spin = player.animate(reduceMotion ? [{ opacity: 1 }, { opacity: .35 }] : [
                     { transform: pose, opacity: 1 },
-                    { transform: 'translate(-24px, -30px) rotate(-220deg)', opacity: 1, offset: .4 },
-                    { transform: 'translate(-100px, 20px) rotate(-720deg) scale(.5)', opacity: 0 }
+                    { transform: `translate(${24 * travelSign}px, -30px) rotate(${220 * travelSign}deg)`, opacity: 1, offset: .4 },
+                    { transform: `translate(${100 * travelSign}px, 20px) rotate(${720 * travelSign}deg) scale(.5)`, opacity: 0 }
                 ], { duration: reduceMotion ? 180 : 620, easing: 'ease-out', fill: 'forwards' });
                 await spin.finished;
                 break;
@@ -1089,7 +1097,7 @@ async function playSnowballEvent() {
         instructions.textContent = '';
         result.textContent = isPractice
             ? (cleared ? 'Nice jumps! You cleared all three snowballs.' : 'The snowball hit you. Try again?')
-            : (cleared ? 'Nice jumps! Stay on your space.' : 'You were hit by the snowball. Move back to the nearest corner event space behind you.');
+            : (cleared ? 'Nice jumps! Stay on your space.' : `You were hit by a snowball! Move ${direction} to the nearest blue space with a red outline.`);
     }
 
     async function rollSnowball(baseMs) {
@@ -1102,14 +1110,14 @@ async function playSnowballEvent() {
         const slowMs = baseMs * radius / impactDistance;
         const fastSpeed = impactDistance * SNOWBALL_SURGE_MULTIPLIER / baseMs;
         const duration = slowMs + (totalDistance - radius) / fastSpeed;
-        const rotation = reduceMotion ? 0 : -900;
+        const rotation = reduceMotion ? 0 : 900 * travelSign;
         const motion = ball.animate([
             { transform: 'translateX(0)' },
             {
-                transform: `translateX(${-radius}px) rotate(${rotation * radius / totalDistance}deg)`,
+                transform: `translateX(${radius * travelSign}px) rotate(${rotation * radius / totalDistance}deg)`,
                 offset: slowMs / duration
             },
-            { transform: `translateX(${-totalDistance}px) rotate(${rotation}deg)` }
+            { transform: `translateX(${totalDistance * travelSign}px) rotate(${rotation}deg)` }
         ], { duration, easing: 'linear', fill: 'forwards' });
 
         let onContact;
@@ -1154,6 +1162,7 @@ async function playSnowballEvent() {
             choice = await chooseButton(retry, done) === retry ? practice : await showMenu();
         }
         await runRound(false);
+        done.dataset.modalDismiss = 'Close window';
         await chooseButton(done);
     } finally {
         snowballMusic.fadeOut();
@@ -1180,6 +1189,70 @@ function revealLandingCoins(counter, amount) {
 }
 
 const actionsMenu = document.getElementById('actions-menu');
+const mrBlizzardMenu = document.getElementById('mr-blizzard-menu');
+const mrBlizzardChoices = document.getElementById('mr-blizzard-choices');
+const mrBlizzardConfirm = document.getElementById('mr-blizzard-confirm');
+const mrBlizzardSent = document.getElementById('mr-blizzard-sent');
+const mrBlizzardPay = document.getElementById('mr-blizzard-pay');
+const mrBlizzardSend = document.getElementById('mr-blizzard-send');
+const mrBlizzardNo = document.getElementById('mr-blizzard-no');
+const mrBlizzardInsufficient = document.getElementById('mr-blizzard-insufficient');
+const mrBlizzardCost = 5;
+let mrBlizzardPaying = false;
+
+document.getElementById('open-mr-blizzard').addEventListener('click', () => {
+    actionsMenu.close();
+    mrBlizzardChoices.hidden = false;
+    mrBlizzardConfirm.hidden = true;
+    mrBlizzardSent.hidden = true;
+    mrBlizzardMenu.showModal();
+    mrBlizzardMusic.start();
+});
+
+mrBlizzardMenu.addEventListener('close', () => {
+    if (!mrBlizzardMenu.open && !mrBlizzardPaying) mrBlizzardMusic.fadeOut();
+});
+
+mrBlizzardSend.addEventListener('click', () => {
+    const counter = document.getElementById('coin_drop_down');
+    mrBlizzardPay.disabled = Number(counter.value) < mrBlizzardCost;
+    mrBlizzardInsufficient.hidden = !mrBlizzardPay.disabled;
+    mrBlizzardChoices.hidden = true;
+    mrBlizzardConfirm.hidden = false;
+    (mrBlizzardPay.disabled ? mrBlizzardNo : mrBlizzardPay).focus();
+});
+
+mrBlizzardPay.addEventListener('click', async () => {
+    if (!mrBlizzardMenu.open || mrBlizzardConfirm.hidden || rewardRollPending) return;
+    const counter = document.getElementById('coin_drop_down');
+    if (Number(counter.value) < mrBlizzardCost) {
+        mrBlizzardPay.disabled = true;
+        mrBlizzardInsufficient.hidden = false;
+        mrBlizzardNo.focus();
+        return;
+    }
+
+    mrBlizzardPaying = true;
+    rewardRollPending = true;
+    mrBlizzardMenu.close();
+    try {
+        await revealLandingCoins(counter, -mrBlizzardCost);
+        mrBlizzardConfirm.hidden = true;
+        mrBlizzardSent.hidden = false;
+        mrBlizzardMenu.showModal();
+        document.getElementById('mr-blizzard-done').focus();
+    } finally {
+        mrBlizzardPaying = false;
+        rewardRollPending = false;
+        if (!mrBlizzardMenu.open) mrBlizzardMusic.fadeOut();
+    }
+});
+
+document.getElementById('mr-blizzard-defend').addEventListener('click', () => {
+    mrBlizzardMenu.close();
+    mrBlizzardMusic.fadeOut();
+    playSnowballEvent();
+});
 const icePond = document.getElementById('ice-pond');
 const testIce = document.getElementById('test-ice');
 const iceShards = document.getElementById('ice-pond-shards');
@@ -1986,6 +2059,7 @@ const battleMusic = createLoopingMusic('audio/battle_music.mp3');
 const genieLampMusic = createLoopingMusic('audio/genie_lamp_music.mp3');
 const blueLampMusic = createLoopingMusic('audio/blue_lamp_music.mp3');
 const snowballMusic = createLoopingMusic('audio/snow_ball_game.mp3');
+const mrBlizzardMusic = createLoopingMusic('audio/chilly_waters_music.mp3');
 
 function createLoopingMusic(path) {
     const audio = preloadGameAudio(new Audio(path));
@@ -2838,13 +2912,13 @@ function chooseItemToReplace() {
 }
 
 async function showRewardReveal({ image, name, destination, origin, chooseDestination, onSettle, revealDuration = 3000, coinLanding = false, redSpaceLoss = false, fromItemBag = false, movementBoost = false, largeBoo = false }) {
+    abilityRevealImage.style.visibility = 'hidden';
     abilityRevealImage.src = image;
     abilityRevealName.textContent = name;
     abilityReveal.classList.toggle('is-hidden-block-reward', Boolean(origin) && !fromItemBag && !movementBoost);
     abilityReveal.classList.toggle('is-item-bag-reward', fromItemBag);
     abilityReveal.classList.toggle('is-movement-boost', movementBoost);
     abilityReveal.classList.toggle('is-coin-landing', coinLanding);
-    abilityReveal.classList.add('has-fullscreen-rays');
     abilityReveal.classList.toggle('is-red-space-loss', redSpaceLoss);
     abilityReveal.classList.toggle('is-large-boo', largeBoo);
     abilityReveal.style.setProperty('--reward-ray-duration', `${revealDuration}ms`);
@@ -2856,6 +2930,15 @@ async function showRewardReveal({ image, name, destination, origin, chooseDestin
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     let flight;
     try {
+        // A reused image element can still display its previous frame while decoding.
+        try {
+            await abilityRevealImage.decode();
+            abilityRevealImage.style.visibility = '';
+        } catch (error) {
+            console.warn('Reward image could not be decoded:', image, error);
+        }
+        abilityReveal.classList.add('has-fullscreen-rays');
+
         if (reducedMotion) {
             if (!chooseDestination) await new Promise(resolve => setTimeout(resolve, 1000));
         } else {
@@ -2890,6 +2973,8 @@ async function showRewardReveal({ image, name, destination, origin, chooseDestin
         abilityReveal.close();
         abilityReveal.classList.remove('is-settling', 'is-hidden-block-reward', 'is-coin-landing', 'has-fullscreen-rays', 'is-red-space-loss', 'is-item-bag-reward', 'is-movement-boost', 'is-large-boo');
         flight?.cancel();
+        abilityRevealImage.removeAttribute('src');
+        abilityRevealImage.style.visibility = '';
     }
 }
 
@@ -3322,6 +3407,21 @@ const itemDescriptions = {
 const itemPicker = document.getElementById('item-picker');
 const itemDetails = document.getElementById('item-details');
 const itemOptions = document.getElementById('item-options');
+const itemShopChoices = document.getElementById('item-shop-choices');
+const itemShopBack = document.getElementById('item-shop-back');
+const itemShopGroups = {
+    toad: {
+        title: 'Toad Shop',
+        items: ['Red Mushroom', 'Gold Mushroom', 'Custom Mushroom', 'Genie Lamp', 'Key', 'Warp Block', 'Reverse Mushroom']
+    },
+    bowser: {
+        title: 'Bowser Shop',
+        // The inventory key for Cursed Mushroom is Poison Mushroom.
+        items: ['Poison Mushroom', 'Mini Mushroom', 'Blue Lamp',
+            'Boo Bell', 'Boo Spray', 'Dueling Glove', 'Plunder Chest']
+    }
+};
+const itemButtons = new Map();
 let activeItemSlot;
 let itemPickerMode;
 const itemPrices = {
@@ -3356,28 +3456,52 @@ function pickerItemPrice(item) {
     return price;
 }
 
-function openItemPicker(mode = 'shop') {
-    itemPickerMode = mode;
-    const plunder = mode === 'plunder';
+function renderItemPicker(shop) {
+    const plunder = itemPickerMode === 'plunder';
+    const browsing = !plunder && !shop;
     const balance = Number(document.getElementById('coin_drop_down').value);
-    document.getElementById('item-picker-title').textContent = {
+    document.getElementById('item-picker-title').textContent = shop?.title ?? {
         plunder: 'Which item did you take?',
         shop: 'Select an Item',
         online: 'Online Shopper'
-    }[mode];
+    }[itemPickerMode];
     itemPicker.classList.toggle('is-item-shop', !plunder);
-    for (const option of itemOptions.children) {
-        const item = option.dataset.item;
-        option.hidden = !plunder && !Object.hasOwn(itemPrices, item);
+    itemShopChoices.hidden = !browsing;
+    itemOptions.hidden = browsing;
+    itemShopBack.hidden = !shop;
+    itemOptions.replaceChildren();
+    const items = plunder ? itemButtons.keys() : shop?.items ?? [];
+    for (const item of items) {
+        const option = itemButtons.get(item);
+        itemOptions.append(option);
         const cost = pickerItemPrice(item);
         const price = option.querySelector('.item-picker-price');
         price.hidden = plunder;
         price.textContent = cost ? `${cost} coins` : 'Free';
         option.disabled = balance < cost;
-        option.setAttribute('aria-label', plunder ? item : `${item}, ${price.textContent}`);
+        const label = !plunder && item === 'Poison Mushroom' ? 'Cursed Mushroom' : item;
+        option.setAttribute('aria-label', plunder ? label : `${label}, ${price.textContent}`);
     }
-    itemPicker.showModal();
 }
+
+function openItemPicker(mode = 'shop') {
+    itemPickerMode = mode;
+    renderItemPicker();
+    itemPicker.showModal();
+    if (mode !== 'plunder') itemShopChoices.querySelector('button').focus();
+}
+
+for (const button of itemShopChoices.querySelectorAll('button')) {
+    button.addEventListener('click', () => {
+        renderItemPicker(itemShopGroups[button.dataset.shop]);
+        itemShopBack.focus();
+    });
+}
+
+itemShopBack.addEventListener('click', () => {
+    renderItemPicker();
+    itemShopChoices.querySelector('button').focus();
+});
 
 document.getElementById('use-online-shopper').addEventListener('click', () => {
     if (selectedAbility !== 'online-shopper' || rewardRollPending) return;
@@ -3415,7 +3539,7 @@ for (const item of Object.keys(itemImages)) {
     option.append(image, priceLabel);
 
     option.addEventListener('click', async () => {
-        if (!itemPicker.open || option.hidden || option.disabled) return;
+        if (!itemPicker.open || option.parentElement !== itemOptions || option.disabled) return;
         const price = pickerItemPrice(item);
         if (Number(document.getElementById('coin_drop_down').value) < price) return;
         if (itemPickerMode === 'plunder') {
@@ -3436,7 +3560,7 @@ for (const item of Object.keys(itemImages)) {
         }
     });
 
-    itemOptions.append(option);
+    itemButtons.set(item, option);
 }
 
 const bagDialog = document.getElementById('item-bag-dialog');
@@ -3849,7 +3973,11 @@ function openBooBell(dialog, slot) {
             flight.getAnimations().forEach(animation => animation.cancel());
             launch.hidden = true;
             landedBoo.style.visibility = '';
-            message.textContent = `Have ${target.name} open Actions, tap Boo, then choose Block! on their device.`;
+            message.replaceChildren(
+                `Have ${target.name} open `, actionLabel('Actions'),
+                ', tap ', actionLabel('Boo'),
+                ', then choose ', actionLabel('Block!'), ' on their device.'
+            );
             sending = false;
             close.textContent = 'Done';
             close.hidden = false;
@@ -3983,7 +4111,10 @@ function openGameGuyTarget(dialog, slot) {
             dialog.close();
             playGameGuy();
         } else {
-            message.textContent = `Have ${chancePlayers[selected].name} open Actions and tap Game Guy on their device.`;
+            message.replaceChildren(
+                `Have ${chancePlayers[selected].name} open `, actionLabel('Actions'),
+                ' and tap ', actionLabel('Game Guy'), ' on their device.'
+            );
             close.textContent = 'Done';
             close.focus();
         }
@@ -3992,6 +4123,12 @@ function openGameGuyTarget(dialog, slot) {
     dialog.addEventListener('close', () => handlers.abort(), { once: true });
     dialog.showModal();
     options.firstElementChild?.focus();
+}
+
+function actionLabel(label) {
+    const element = document.createElement('strong');
+    element.textContent = label;
+    return element;
 }
 
 document.getElementById('use-item').addEventListener('click', async () => {
@@ -4186,3 +4323,39 @@ document.getElementById('open-game-guy')?.addEventListener('click', async () => 
     const canceled = await playGameGuy({ fromActions: true });
     if (canceled) actionsMenu.showModal();
 });
+
+for (const dialog of document.querySelectorAll('dialog:has(button[data-modal-dismiss])')) {
+    const bar = document.createElement('div');
+    bar.className = 'dialog-dismiss-bar';
+    bar.hidden = true;
+
+    const close = document.createElement('button');
+    close.type = 'button';
+    close.className = 'modal-close-button';
+    close.textContent = '\u00d7';
+    bar.append(close);
+    dialog.prepend(bar);
+
+    function availableDismissal() {
+        if (!dialog.open) return;
+        return Array.from(dialog.querySelectorAll('button[data-modal-dismiss]')).find(button =>
+            !button.matches(':disabled') && !button.closest('[hidden], [inert]')
+            && button.getClientRects().length > 0 && getComputedStyle(button).visibility === 'visible'
+        );
+    }
+
+    close.addEventListener('click', () => availableDismissal()?.click());
+    new MutationObserver(() => {
+        const target = availableDismissal();
+        const hidden = !target;
+        if (bar.hidden !== hidden) bar.hidden = hidden;
+        if (target) {
+            close.setAttribute('aria-label', target.dataset.modalDismiss);
+            close.title = target.dataset.modalDismiss;
+        }
+    }).observe(dialog, {
+        subtree: true,
+        attributes: true,
+        attributeFilter: ['open', 'hidden', 'disabled', 'inert', 'class', 'style', 'data-modal-dismiss']
+    });
+}

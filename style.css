@@ -818,6 +818,25 @@ h4{
     background: rgba(0, 0, 0, 0.7);
 }
 
+.dialog-dismiss-bar {
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    height: 0;
+}
+
+.dialog-dismiss-bar .modal-close-button {
+    top: 0;
+    right: 0;
+    border-radius: 50%;
+    background: #fefefe;
+    color: #222;
+}
+
+.item-dialog:has(> .dialog-dismiss-bar:not([hidden])) > h3:first-of-type {
+    padding-inline: 40px;
+}
+
 .item-dialog h3 {
     font-size: clamp(1.25rem, 4vw, 1.75rem);
     margin: 0 0 16px;
@@ -1649,6 +1668,18 @@ body:has(#hiddenBlockModal.is-handing-off) #ability-reveal.is-hidden-block-rewar
     touch-action: manipulation;
 }
 
+#snowball-direction {
+    position: absolute;
+    top: .4rem;
+    left: 50%;
+    translate: -50% 0;
+    z-index: 2;
+    pointer-events: none;
+    font-size: 2rem;
+    font-weight: 700;
+    line-height: 1;
+}
+
 #snowball-instructions,
 #snowball-result {
     margin: .8rem 0;
@@ -1700,6 +1731,14 @@ body:has(#hiddenBlockModal.is-handing-off) #ability-reveal.is-hidden-block-rewar
     background: radial-gradient(circle at 29% 27%, white 18%, #e9f8ff 57%, #a7d5ec 100%);
     box-shadow: inset 0 -4px 8px #9ecce1;
     pointer-events: none;
+}
+
+#snowball-game[data-direction="right"] #snowball-player {
+    left: 76%;
+}
+
+#snowball-game[data-direction="right"] #snowball {
+    left: 0;
 }
 
 #snowball-track.was-hit #snowball-player {
@@ -2008,6 +2047,12 @@ body:has(#ability-reveal[open].is-item-bag-reward) #item-bag-dialog::backdrop {
     min-width: 0;
     grid-template-columns: minmax(0, 1fr);
     align-content: start;
+}
+
+#actions-menu #open-mr-blizzard {
+    grid-column: 1 / -1;
+    justify-self: center;
+    width: min(124px, calc((100% - clamp(8px, 3vw, 18px)) / 2));
 }
 
 #actions-menu .action-icon img {
@@ -2371,6 +2416,21 @@ body:has(#ability-reveal[open].is-item-bag-reward) #item-bag-dialog::backdrop {
     padding: clamp(10px, 3vw, 20px);
 }
 
+#item-shop-choices {
+    margin-top: 18px;
+}
+
+#item-shop-choices .action-icon {
+    min-width: 0;
+    grid-template-columns: minmax(0, 1fr);
+    white-space: nowrap;
+    font-size: clamp(.75rem, 5vw, 1rem);
+}
+
+#item-shop-choices[hidden] {
+    display: none;
+}
+
 #item-picker.is-item-shop #item-options {
     --item-size: clamp(48px, 12vw, 90px);
     --item-gap: clamp(12px, 4vw, 32px);
@@ -2387,9 +2447,17 @@ body:has(#ability-reveal[open].is-item-bag-reward) #item-bag-dialog::backdrop {
     margin: 0;
 }
 
+#item-picker.is-item-shop #item-options button:last-child:nth-child(3n + 1) {
+    grid-column: 2;
+}
+
 #item-picker.is-item-shop #item-options img {
     height: auto;
     aspect-ratio: 1;
+}
+
+#item-picker #item-options[hidden] {
+    display: none;
 }
 
 .item-picker-price {
@@ -2432,11 +2500,11 @@ body:has(#ability-reveal[open].is-item-bag-reward) #item-bag-dialog::backdrop {
 
 #skipper-status {
     position: absolute;
-    bottom: 100%;
+    top: 4%;
     left: 50%;
     transform: translateX(-50%);
     z-index: 1;
-    margin: 0 0 2px;
+    margin: 0;
     color: #000;
     font-size: clamp(.75rem, 3vw, 1rem);
     font-weight: 700;
