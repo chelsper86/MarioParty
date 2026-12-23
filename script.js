@@ -3491,7 +3491,7 @@ const characterData = {
         image: 'images/bowser_main_img.png'
     },
     'daisy': {
-        cssFile: 'peach.css',
+        cssFile: 'daisy.css',
         image: 'images/daisy_main_img.png'
     },
     // Add more characters and CSS files as needed
