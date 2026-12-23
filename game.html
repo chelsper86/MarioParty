@@ -68,7 +68,42 @@
                 <button type="button" id="open-mr-blizzard" class="action-icon">
                     <img src="images/mr_blizzard.png" alt="">Mr. Blizzard
                 </button>
+                <button type="button" id="open-game-win" class="action-icon">
+                    <img src="images/bonus-stars/minigame-wins.png" alt="">Game Win
+                </button>
+                <button type="button" id="open-bonus-stars" class="action-icon">
+                    <img src="images/star.svg" alt="">Bonus Stars
+                </button>
             </div>
+            <form method="dialog" class="item-dialog-actions"><button data-modal-dismiss="Close window">Close</button></form>
+        </dialog>
+
+        <dialog id="game-win" class="item-dialog action-dialog" aria-labelledby="game-win-title">
+            <h3 id="game-win-title">Game Win</h3>
+            <form id="game-win-question" method="dialog">
+                <p>Did you win the minigame?</p>
+                <div class="item-dialog-actions">
+                    <button type="button" id="game-win-yes">Yes</button>
+                    <button data-modal-dismiss="Close window">No</button>
+                </div>
+            </form>
+            <form id="game-win-payout" class="item-dialog-actions" method="dialog" hidden>
+                <p id="game-win-coins-label">How many coins did you win?</p>
+                <div id="game-win-coins" class="coin-wheel" tabindex="0" role="listbox" aria-labelledby="game-win-coins-label"></div>
+                <div class="item-dialog-actions">
+                    <button type="submit" value="win">Record Win</button>
+                    <button type="submit" value="cancel" formnovalidate data-modal-dismiss="Close window">Cancel</button>
+                </div>
+            </form>
+        </dialog>
+
+        <dialog id="bonus-stars" class="item-dialog action-dialog" aria-labelledby="bonus-stars-title">
+            <h3 id="bonus-stars-title">Bonus Stars</h3>
+            <p id="bonus-star-instructions">Tap the star to randomly draw three Bonus Stars.</p>
+            <button type="button" id="draw-bonus-stars" class="action-icon" aria-label="Draw three Bonus Stars">
+                <img src="images/star.svg" alt="">
+            </button>
+            <dl id="bonus-star-totals" aria-live="polite" hidden></dl>
             <form method="dialog" class="item-dialog-actions"><button data-modal-dismiss="Close window">Close</button></form>
         </dialog>
 
@@ -776,23 +811,51 @@
                     <div class="modal-content">
                         <button type="button" class="modal-close-button" aria-label="Close statistics" onclick="closeStatsModal()">&times;</button>
                         <h2 id="stats-title">Game Statistics</h2>
-                        <div class="stats-total">
-                            <img src="images/dice/dice_move_default.png" alt="">
-                            <span>Total Spaces Moved</span>
-                            <strong id="total-moves-content">0</strong>
-                        </div>
                         <dl class="stats-grid">
                             <div class="stats-space">
-                                <dt><img src="images/spaces/spaces_blue.png" alt=""><span>Blue</span></dt>
+                                <dt><img src="images/spaces/spaces_blue.png" alt=""><span>Blue Spaces</span></dt>
                                 <dd id="blue-spaces-count">0</dd>
                             </div>
                             <div class="stats-space">
-                                <dt><img src="images/spaces/spaces_red.png" alt=""><span>Red</span></dt>
+                                <dt><img src="images/spaces/spaces_red.png" alt=""><span>Red Spaces</span></dt>
                                 <dd id="red-spaces-count">0</dd>
                             </div>
                             <div class="stats-space">
-                                <dt><img src="images/spaces/spaces_event.png" alt=""><span>Event</span></dt>
+                                <dt><img src="images/spaces/spaces_event.png" alt=""><span>Event Spaces</span></dt>
                                 <dd id="event-spaces-count">0</dd>
+                            </div>
+                            <div class="stats-space">
+                                <dt><img src="images/bonus-stars/item-spaces.png" alt=""><span>Item Spaces</span></dt>
+                                <dd id="combined-item-spaces-count">0</dd>
+                            </div>
+                            <div class="stats-space">
+                                <dt><img src="images/bonus-stars/spaces-moved.png" alt=""><span>Spaces Moved</span></dt>
+                                <dd id="total-moves-content">0</dd>
+                            </div>
+                            <div class="stats-space">
+                                <dt><img src="images/bonus-stars/most-coins.png" alt=""><span>Total Coins</span></dt>
+                                <dd id="coins-gained-count">0</dd>
+                            </div>
+                            <div class="stats-space">
+                                <dt><img src="images/bonus-stars/current-coins.png" alt=""><span>Current Coins</span></dt>
+                                <dd id="current-coins-count">0</dd>
+                            </div>
+                            <div class="stats-space">
+                                <dt><img src="images/bonus-stars/coins-lost.png" alt=""><span>Coins Lost</span></dt>
+                                <dd id="coins-lost-count">0</dd>
+                            </div>
+                            <div class="stats-space">
+                                <dt><img src="images/bonus-stars/minigame-wins.png" alt=""><span>Game Wins</span></dt>
+                                <dd id="minigame-wins-count">0</dd>
+                            </div>
+                            <div class="stats-space">
+                                <dt><img src="images/item_stats.png" alt=""><span>Items Gained</span></dt>
+                                <dd id="items-gained-count">0</dd>
+                            </div>
+                            <!-- Optional stats tiles. Their counters are still tracked.
+                            <div class="stats-space">
+                                <dt><img src="images/bonus-stars/most-coins.png" alt=""><span>Peak Coin Balance</span></dt>
+                                <dd id="peak-coins-count">0</dd>
                             </div>
                             <div class="stats-space">
                                 <dt><img src="images/spaces/spaces_lucky.png" alt=""><span>Lucky</span></dt>
@@ -822,6 +885,7 @@
                                 <dt><img src="images/spaces/spaces_chance.png" alt=""><span>Chance</span></dt>
                                 <dd id="chance-spaces-count">0</dd>
                             </div>
+                            -->
                         </dl>
                         <button id="reset-game-button" type="button">Reset Game</button>
                     </div>

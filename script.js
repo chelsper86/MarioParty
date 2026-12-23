@@ -1,6 +1,12 @@
 let moveDice = document.querySelectorAll(".dice-wrapper");
 const itemSlots = Array.from(document.querySelectorAll('.item-slot'));
 let totalMoves = 0;
+let minigameWins = 0;
+let itemsGained = 0;
+let peakCoins = 0;
+let coinsGained = 0;
+let coinsLost = 0;
+let lastCoinBalance = 0;
 let lastMovementRoll = null;
 let skipperFirstRoll = null;
 let pendingMushrooms = { red: 0, gold: 0 };
@@ -40,6 +46,7 @@ const chancePlayers = {
     toad: { name: "Toad", image: "images/toad_char_select.png" },
     dk: { name: "DK", image: "images/dk_char_select.png" },
     bowser: { name: "Bowser", image: "images/bowser_char_select.png" },
+    daisy: { name: "Daisy", image: "images/daisy_char_select.png" },
 };
 
 const STORAGE_KEY = 'board_game_tracker_v1';
@@ -54,6 +61,15 @@ function setSlotItem(slot, item) {
 }
 
 function saveState() {
+    const coinValue = document.getElementById('coin_drop_down')?.value ?? null;
+    if (coinValue !== null) {
+        const balance = Number(coinValue);
+        const change = balance - lastCoinBalance;
+        coinsGained += Math.max(0, change);
+        coinsLost += Math.max(0, -change);
+        lastCoinBalance = balance;
+        peakCoins = Math.max(peakCoins, balance);
+    }
     const state = {
         // counts
         blueSpacesCount,
@@ -71,6 +87,11 @@ function saveState() {
         selectedSpace,
         currentTurn,
         totalMoves,
+        minigameWins,
+        itemsGained,
+        peakCoins,
+        coinsGained,
+        coinsLost,
         lastMovementRoll,
         skipperFirstRoll,
         pendingMushrooms,
@@ -81,7 +102,7 @@ function saveState() {
         // dropdowns (guarded if elements not present yet)
         turnValue: document.getElementById('turn_drop_down')?.value ?? null,
         starValue: document.getElementById('star_drop_down')?.value ?? null,
-        coinValue: document.getElementById('coin_drop_down')?.value ?? null,
+        coinValue,
     };
     try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
@@ -110,6 +131,7 @@ function loadState() {
         selectedSpace = state.selectedSpace === 'boo' ? null : state.selectedSpace ?? null;
         currentTurn = Math.min(MAX_TURNS, Number(state.turnValue ?? state.currentTurn) || 0);
         totalMoves    = state.totalMoves    ?? 0;
+        minigameWins = state.minigameWins ?? 0;
         lastMovementRoll = state.lastMovementRoll ?? null;
         const savedSkipperRoll = state.skipperFirstRoll;
         skipperFirstRoll = currentTurn <= MAX_TURNS - 2
@@ -139,6 +161,11 @@ function loadState() {
             setSlotItem(slot, Object.hasOwn(itemImages, item) ? item : 'Item');
         });
 
+        itemsGained = state.itemsGained ?? itemSlots.filter(slot => slot.dataset.item !== 'Item').length;
+        lastCoinBalance = Number(coinDropdown?.value) || 0;
+        peakCoins = Math.max(state.peakCoins ?? 0, lastCoinBalance);
+        coinsGained = state.coinsGained ?? 0;
+        coinsLost = state.coinsLost ?? 0;
         selectedAbility = Object.hasOwn(abilities, state.selectedAbility) ? state.selectedAbility : null;
         activePlayers = Array.isArray(state.activePlayers)
             ? [...new Set(state.activePlayers.filter(id => Object.hasOwn(chancePlayers, id)))]
@@ -163,6 +190,7 @@ function resetGameState() {
     selectedSpace = null;
     currentTurn = 0;
     totalMoves = 0;
+    minigameWins = itemsGained = peakCoins = coinsGained = coinsLost = lastCoinBalance = 0;
     lastMovementRoll = null;
     skipperFirstRoll = null;
     renderSkipperStatus();
@@ -173,7 +201,6 @@ function resetGameState() {
     renderAbilitySlot();
 
     // reset UI
-    updateStatsOnPage();
     displayTotalMoves();
     clearSelectedSpaceImage();
     itemSlots.forEach(slot => setSlotItem(slot, 'Item'));
@@ -186,6 +213,7 @@ function resetGameState() {
     if (turnDropdown) turnDropdown.value = '0';
     if (starDropdown) starDropdown.value = '0';
     if (coinDropdown) coinDropdown.value = '0';
+    updateStatsOnPage();
 
     localStorage.removeItem(STORAGE_KEY);
 }
@@ -562,6 +590,7 @@ function updateTurnDropdown() {
 // Function to open the stats modal
 function openStatsModal() {
     displayTotalMoves();
+    updateStatsOnPage();
     document.getElementById('stats-modal').style.display = 'block';
 }
 
@@ -2252,7 +2281,7 @@ const bankPayout = document.getElementById('bank-payout');
 const bankWheel = document.getElementById('bank-coin-wheel');
 let bankSelector;
 
-function setupCoinWheel(wheel, first, last, signal) {
+function setupCoinWheel(wheel, first, last, signal, defaultAmount = COIN_WHEEL_STEP) {
     const options = document.createDocumentFragment();
     for (let amount = first; amount <= last; amount += COIN_WHEEL_STEP) {
         const option = document.createElement('div');
@@ -2302,7 +2331,7 @@ function setupCoinWheel(wheel, first, last, signal) {
         scrollToRow(index);
     }, { signal });
 
-    const defaultIndex = boundIndex((COIN_WHEEL_STEP - first) / COIN_WHEEL_STEP);
+    const defaultIndex = boundIndex((defaultAmount - first) / COIN_WHEEL_STEP);
     const reset = () => scrollToRow(defaultIndex);
 
     reset();
@@ -2313,6 +2342,95 @@ function setupCoinWheel(wheel, first, last, signal) {
 }
 
 bankPayout.addEventListener('cancel', event => event.preventDefault());
+
+const gameWinDialog = document.getElementById('game-win');
+const gameWinQuestion = document.getElementById('game-win-question');
+const gameWinPayout = document.getElementById('game-win-payout');
+const gameWinWheel = document.getElementById('game-win-coins');
+let gameWinSelector;
+
+document.getElementById('open-game-win').addEventListener('click', () => {
+    actionsMenu.close();
+    gameWinQuestion.hidden = false;
+    gameWinPayout.hidden = true;
+    gameWinDialog.showModal();
+});
+
+document.getElementById('game-win-yes').addEventListener('click', () => {
+    gameWinQuestion.hidden = true;
+    gameWinPayout.hidden = false;
+    gameWinSelector ??= setupCoinWheel(gameWinWheel, 0, MAX_COINS, undefined, 10);
+    gameWinSelector.reset();
+    gameWinWheel.focus();
+});
+
+gameWinPayout.addEventListener('submit', async event => {
+    if (event.submitter?.value !== 'win') return;
+    event.preventDefault();
+    if (!gameWinDialog.open || gameWinPayout.hidden || rewardRollPending) return;
+
+    const counter = document.getElementById('coin_drop_down');
+    const amount = Math.min(gameWinSelector.read(), MAX_COINS - Number(counter.value));
+    gameWinDialog.close();
+    rewardRollPending = true;
+    try {
+        if (amount > 0) await revealLandingCoins(counter, amount);
+        minigameWins++;
+        saveState();
+    } finally {
+        rewardRollPending = false;
+    }
+});
+
+const bonusStarsDialog = document.getElementById('bonus-stars');
+const bonusStarsInstructions = document.getElementById('bonus-star-instructions');
+const drawBonusStars = document.getElementById('draw-bonus-stars');
+const bonusStarTotals = document.getElementById('bonus-star-totals');
+
+document.getElementById('open-bonus-stars').addEventListener('click', () => {
+    bonusStarsInstructions.textContent = 'Tap the star to randomly draw three Bonus Stars.';
+    drawBonusStars.hidden = false;
+    bonusStarTotals.hidden = true;
+    bonusStarTotals.replaceChildren();
+    actionsMenu.close();
+    bonusStarsDialog.showModal();
+    drawBonusStars.focus();
+});
+
+drawBonusStars.addEventListener('click', () => {
+    if (!bonusStarsDialog.open || drawBonusStars.hidden) return;
+    const currentCoins = Number(document.getElementById('coin_drop_down').value);
+    const totals = [
+        ['Most Spaces Moved', totalMoves, 'spaces-moved'],
+        ['Most Blue Spaces', blueSpacesCount, 'blue-spaces'],
+        ['Most Red Spaces', redSpacesCount, 'red-spaces'],
+        ['Most Event Spaces', eventSpacesCount, 'event-spaces'],
+        ['Most Item Spaces', countItemSpaces(), 'item-spaces'],
+        ['Most Minigames Won', minigameWins, 'minigame-wins'],
+        ['Most Coins (peak balance)', Math.max(peakCoins, currentCoins), 'most-coins'],
+        ['Least Coins (ending balance)', currentCoins, 'least-coins'],
+        ['Most Items Gained', itemsGained, 'items-gained']
+    ];
+    const drawn = Array.from({ length: 3 }, () =>
+        totals.splice(Math.floor(Math.random() * totals.length), 1)[0]
+    );
+    bonusStarTotals.replaceChildren(...drawn.map(([label, value, icon]) => {
+        const row = document.createElement('div');
+        const name = document.createElement('dt');
+        const image = document.createElement('img');
+        const count = document.createElement('dd');
+        image.src = `images/bonus-stars/${icon}.png`;
+        image.alt = '';
+        name.append(image, label);
+        count.textContent = value;
+        row.append(name, count);
+        return row;
+    }));
+    drawBonusStars.hidden = true;
+    bonusStarTotals.hidden = false;
+    bonusStarsInstructions.textContent = 'Compare your totals for these three awards with the other players.';
+    bonusStarsDialog.querySelector('form button').focus();
+});
 
 async function collectBankCoins() {
     const amount = await askBankPayout();
@@ -2375,29 +2493,34 @@ const spaceImages = [
 ].map(type => `images/spaces/spaces_${type}.png`);
 
 
-function updateStatsOnPage() {
-    // Update the statistics on the stats page
-    const blueSpacesElement = document.getElementById('blue-spaces-count');
-    const redSpacesElement = document.getElementById('red-spaces-count');
-    const eventSpacesElement = document.getElementById('event-spaces-count');
-    const luckySpacesElement = document.getElementById('lucky-spaces-count');
-    const itemSpacesElement = document.getElementById('item-spaces-count');
-    const bowserSpacesElement = document.getElementById('bowser-spaces-count');
-    const gameguySpacesElement = document.getElementById('gameguy-spaces-count');
-    const battleSpacesElement = document.getElementById('battle-spaces-count');
-    const bankSpacesElement = document.getElementById('bank-spaces-count');
-    const chanceSpacesElement = document.getElementById('chance-spaces-count');
+function countItemSpaces() {
+    return itemSpacesCount + luckySpacesCount;
+}
 
-    blueSpacesElement.textContent = blueSpacesCount;
-    redSpacesElement.textContent = redSpacesCount;
-    eventSpacesElement.textContent = eventSpacesCount;
-    luckySpacesElement.textContent = luckySpacesCount;
-    itemSpacesElement.textContent = itemSpacesCount;
-    bowserSpacesElement.textContent = bowserSpacesCount;
-    gameguySpacesElement.textContent = gameguySpacesCount;
-    battleSpacesElement.textContent = battleSpacesCount;
-    bankSpacesElement.textContent = bankSpacesCount;
-    chanceSpacesElement.textContent = chanceSpacesCount;
+function updateStatsOnPage() {
+    const counts = {
+        'blue-spaces-count': blueSpacesCount,
+        'red-spaces-count': redSpacesCount,
+        'event-spaces-count': eventSpacesCount,
+        'combined-item-spaces-count': countItemSpaces(),
+        'coins-gained-count': coinsGained,
+        'coins-lost-count': coinsLost,
+        'current-coins-count': Number(document.getElementById('coin_drop_down').value),
+        'lucky-spaces-count': luckySpacesCount,
+        'item-spaces-count': itemSpacesCount,
+        'bowser-spaces-count': bowserSpacesCount,
+        'gameguy-spaces-count': gameguySpacesCount,
+        'battle-spaces-count': battleSpacesCount,
+        'bank-spaces-count': bankSpacesCount,
+        'chance-spaces-count': chanceSpacesCount,
+        'minigame-wins-count': minigameWins,
+        'items-gained-count': itemsGained,
+        'peak-coins-count': peakCoins
+    };
+    for (const [id, count] of Object.entries(counts)) {
+        const element = document.getElementById(id);
+        if (element) element.textContent = count;
+    }
 }
 
 //Event listener for DOMContentLoaded
@@ -2856,6 +2979,7 @@ async function revealItemReward(item, reveal, price = 0, preferredSlot = null) {
 
     if (slot) {
         setSlotItem(slot, item);
+        itemsGained++;
         saveState();
     }
 }
@@ -3365,6 +3489,10 @@ const characterData = {
         cssFile: 'bowser.css',
         // name: 'Bowser',
         image: 'images/bowser_main_img.png'
+    },
+    'daisy': {
+        cssFile: 'peach.css',
+        image: 'images/daisy_main_img.png'
     },
     // Add more characters and CSS files as needed
 };

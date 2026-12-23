@@ -2049,7 +2049,7 @@ body:has(#ability-reveal[open].is-item-bag-reward) #item-bag-dialog::backdrop {
     align-content: start;
 }
 
-#actions-menu #open-mr-blizzard {
+#actions-menu #open-bonus-stars {
     grid-column: 1 / -1;
     justify-self: center;
     width: min(124px, calc((100% - clamp(8px, 3vw, 18px)) / 2));
@@ -2058,6 +2058,45 @@ body:has(#ability-reveal[open].is-item-bag-reward) #item-bag-dialog::backdrop {
 #actions-menu .action-icon img {
     height: auto;
     min-width: 0;
+}
+
+#draw-bonus-stars[hidden] {
+    display: none;
+}
+
+#game-win-payout {
+    flex-direction: column;
+}
+
+#game-win-payout[hidden] {
+    display: none;
+}
+
+#bonus-star-totals > div {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    gap: 12px;
+    padding: 8px 0;
+    border-bottom: 1px solid #dedede;
+    text-align: left;
+}
+
+#bonus-star-totals dt {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+#bonus-star-totals img {
+    width: clamp(42px, 12vw, 64px);
+    aspect-ratio: 1;
+    object-fit: contain;
+}
+
+#bonus-star-totals dd {
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
 }
 
 #game-guy-targets[hidden],
