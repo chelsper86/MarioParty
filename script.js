@@ -1973,13 +1973,19 @@ async function playBooRound(practice) {
         clearInterval(timer);
         clearTimeout(booFeedbackTimer);
         delete booAction.dataset.feedback;
+        targets.forEach(target => { target.disabled = true; });
+        // Preserve the timer's size and position until the result replaces it.
+        booBoard.style.visibility = 'hidden';
+        booStatus.textContent = 'End!';
+        const endPause = actionDelay(650);
 
         const requestedLoss = booCoinCharge(booHits);
         if (practice) {
-            const feedback = { 20: 'Not great!', 15: 'Not bad!', 10: 'Good job!', 5: 'Great job!' };
+            await endPause;
             booBoard.hidden = true;
-            booStatus.textContent = `${feedback[requestedLoss]} Boo would take ${requestedLoss} coins.`;
             booHint.hidden = true;
+            const feedback = { 20: 'Not great!', 15: 'Not bad!', 10: 'Good job!', 5: 'Great job!' };
+            booStatus.textContent = `${feedback[requestedLoss]} Boo would take ${requestedLoss} coins.`;
             if (retryBoo && doneBoo) {
                 retryBoo.hidden = false;
                 doneBoo.hidden = false;
@@ -1992,7 +1998,7 @@ async function playBooRound(practice) {
             return;
         }
 
-        await booMusic.fadeOut();
+        await Promise.all([endPause, booMusic.fadeOut()]);
         booAction.close();
         const counter = document.getElementById('coin_drop_down');
         const balance = Number(counter.value);
@@ -2003,7 +2009,7 @@ async function playBooRound(practice) {
             name: balance >= requestedLoss
                 ? `Boo steals ${requestedLoss} coins`
                 : `Boo wants ${requestedLoss} coins. Takes ${loss}.`,
-            revealDuration: 1800,
+            revealDuration: 3000,
             coinLanding: true,
             redSpaceLoss: true
         };
@@ -2011,6 +2017,8 @@ async function playBooRound(practice) {
         if (loss > 0) await revealCounterChange(counter, -loss, reveal);
         else await showRewardReveal(reveal);
     } finally {
+        booBoard.hidden = true;
+        booBoard.style.visibility = '';
         booBusy = false;
         if (!practice) document.getElementById('open-actions').focus();
     }
@@ -4296,12 +4304,25 @@ function actionLabel(label) {
     return element;
 }
 
+const discardItemConfirmation = document.getElementById('discard-item-confirmation');
+let pendingDiscard;
+
 document.getElementById('discard-item').addEventListener('click', () => {
-    if (!itemDetails.open || !activeItemSlot || activeItemSlot.dataset.item === 'Item') return;
-    setSlotItem(activeItemSlot, 'Item');
+    if (!itemDetails.open || discardItemConfirmation.open || !activeItemSlot || activeItemSlot.dataset.item === 'Item') return;
+    pendingDiscard = { slot: activeItemSlot, item: activeItemSlot.dataset.item };
+    discardItemConfirmation.returnValue = '';
+    discardItemConfirmation.showModal();
+});
+
+discardItemConfirmation.addEventListener('close', () => {
+    const discard = pendingDiscard;
+    pendingDiscard = null;
+    if (discardItemConfirmation.returnValue !== 'yes' || !discard || !itemDetails.open ||
+        discard.slot.dataset.item !== discard.item) return;
+    setSlotItem(discard.slot, 'Item');
     saveState();
     itemDetails.close();
-    activeItemSlot.focus();
+    discard.slot.focus();
 });
 
 document.getElementById('use-item').addEventListener('click', async () => {
