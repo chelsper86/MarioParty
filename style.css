@@ -2203,12 +2203,8 @@ body:has(#ability-reveal[open].is-item-bag-reward) #item-bag-dialog::backdrop {
 #roulette-wheel img {
     position: absolute;
     width: 11%;
-    aspect-ratio: 1;
-    object-fit: contain;
     rotate: 0deg;
     translate: -50% -50%;
-    border-radius: 50%;
-    background: white;
 }
 
 #roulette-options {
