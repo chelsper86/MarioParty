@@ -37,6 +37,9 @@
 }
 */
 body{
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
     height: 100vw;
     padding: 0;
     margin: 0;
@@ -648,6 +651,78 @@ h3 {
     color: inherit;
     font: inherit;
     cursor: pointer;
+}
+
+#stats-actions {
+    position: relative;
+}
+
+#stats-actions .stats-edit-pencil {
+    position: absolute;
+    right: 0;
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    font-size: .85rem;
+}
+
+.stats-edit-pencil[aria-pressed="false"] span,
+.stats-edit-pencil[aria-pressed="true"] i {
+    display: none;
+}
+
+#stats-actions .stats-edit-pencil[aria-pressed="true"] {
+    width: auto;
+    padding-inline: 4px;
+}
+
+.stat-edit-target {
+    display: grid;
+    justify-items: center;
+    gap: 3px;
+    padding: 2px;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+}
+
+#stats-modal.is-editing .stats-space:has(.stat-edit-target:enabled) {
+    position: relative;
+    background: #e8e8e8;
+}
+
+#stats-modal.is-editing .stat-edit-target:enabled::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    cursor: pointer;
+}
+
+#stats-modal .stat-tile-pencil {
+    display: none;
+}
+
+#stats-modal.is-editing .stat-edit-target:enabled .stat-tile-pencil {
+    display: block;
+    position: absolute;
+    top: 5px;
+    right: 5px;
+    color: #555;
+    font-size: .65rem;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    #stats-modal.is-editing .stats-space:has(.stat-edit-target:enabled) {
+        animation: stat-edit-shade 1.015s ease-in-out infinite alternate;
+    }
+}
+
+@keyframes stat-edit-shade {
+    from { background-color: #fefefe; }
+    to { background-color: #c9c9c9; }
 }
 
 #hiddenBlockModal{
@@ -2327,6 +2402,16 @@ body:has(#ability-reveal[open].is-item-bag-reward) #item-bag-dialog::backdrop {
     cursor: default;
 }
 
+#test-ice,
+#snowball-track {
+    -webkit-tap-highlight-color: transparent;
+}
+
+#test-ice:focus:not(:focus-visible),
+#snowball-track:focus:not(:focus-visible) {
+    outline: none;
+}
+
 #test-ice img,
 #ice-pond-shards img {
     display: block;
@@ -2408,10 +2493,27 @@ body:has(#ability-reveal[open].is-item-bag-reward) #item-bag-dialog::backdrop {
     margin: 0;
 }
 
-#board-map img {
+#board-map-view {
+    max-height: 55vh;
+    max-height: 55dvh;
+    margin-top: .75rem;
+    overflow: auto;
+    overscroll-behavior: contain;
+    touch-action: none;
+    user-select: none;
+    cursor: grab;
+}
+
+#board-map-view:active {
+    cursor: grabbing;
+}
+
+#board-map-view img {
     display: block;
-    width: 100%;
+    width: calc(100% * var(--map-zoom, 1));
+    max-width: none;
     height: auto;
+    pointer-events: none;
 }
 
 #board-map figcaption {
@@ -2668,6 +2770,35 @@ body:has(#ability-reveal[open].is-item-bag-reward) #item-bag-dialog::backdrop {
 
 .item-picker-price[hidden] {
     display: none;
+}
+
+#item-picker-actions,
+#item-details-actions {
+    position: relative;
+}
+
+#open-free-item-picker,
+#discard-item {
+    position: absolute;
+    right: 0;
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    font-size: .85rem;
+}
+
+.is-free-item-picker #item-options button {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+}
+
+.is-free-item-picker #item-options .item-picker-price {
+    min-height: 2.4em;
+    line-height: 1.2;
+    white-space: normal;
 }
 
 #item-options button:disabled {

@@ -385,9 +385,12 @@
                 </button>
             </div>
             <div id="item-options"></div>
-            <form method="dialog" class="item-dialog-actions">
+            <form method="dialog" class="item-dialog-actions" id="item-picker-actions">
                 <button type="button" id="item-shop-back" hidden>Back</button>
                 <button type="submit" autofocus data-modal-dismiss="Close window">Cancel</button>
+                <button type="button" id="open-free-item-picker" aria-label="Choose a free item" title="Choose a free item" hidden>
+                    <i class="fa-solid fa-pen" aria-hidden="true"></i>
+                </button>
             </form>
         </dialog>
         <dialog id="boo-spray-dialog" class="item-dialog action-dialog" aria-labelledby="boo-spray-title">
@@ -489,9 +492,12 @@
         <dialog id="item-details" class="item-dialog" aria-labelledby="item-name" aria-describedby="item-description">
             <h3 id="item-name"></h3>
             <p id="item-description"></p>
-            <form method="dialog" class="item-dialog-actions">
+            <form method="dialog" class="item-dialog-actions" id="item-details-actions">
                 <button type="submit" autofocus data-modal-dismiss="Close window">Cancel</button>
                 <button type="button" id="use-item">Use</button>
+                <button type="button" id="discard-item" aria-label="Discard item" title="Discard item">
+                    <i class="fa-solid fa-trash" aria-hidden="true"></i>
+                </button>
             </form>
         </dialog>
         <dialog id="dice-picker" class="item-dialog" aria-labelledby="dice-picker-title">
@@ -927,16 +933,37 @@
                             </div>
                             -->
                         </dl>
-                        <button id="reset-game-button" type="button">Reset Game</button>
+                        <div class="item-dialog-actions" id="stats-actions">
+                            <button id="reset-game-button" type="button">Reset Game</button>
+                            <button id="edit-stats" class="stats-edit-pencil" type="button" aria-label="Edit statistics" aria-pressed="false" title="Edit statistics">
+                                <i class="fa-solid fa-pen" aria-hidden="true"></i>
+                                <span>Done</span>
+                            </button>
+                        </div>
                     </div>
                 </div>
                 <button type="button" class="button" id="open-map" aria-haspopup="dialog" aria-controls="board-map" onclick="document.getElementById('board-map').showModal()">Map</button>
                 <button type="button" class="button" id="open-actions">Actions</button>
             </div>
+            <dialog id="stat-editor" class="item-dialog action-dialog" aria-labelledby="stat-editor-title">
+                <h3 id="stat-editor-title">Edit Stat</h3>
+                <div id="stat-editor-wheel" class="coin-wheel" tabindex="0" role="listbox" aria-labelledby="stat-editor-title" autofocus></div>
+                <form method="dialog" class="item-dialog-actions">
+                    <button type="submit" value="cancel" data-modal-dismiss="Close window">Cancel</button>
+                    <button type="submit" value="save">Save</button>
+                </form>
+            </dialog>
             <dialog id="board-map" class="item-dialog action-dialog" aria-labelledby="board-map-title">
                 <h3 id="board-map-title">Chilly Waters Map</h3>
+                <div class="item-dialog-actions" aria-label="Map zoom controls">
+                    <button id="map-zoom-out" type="button" aria-label="Zoom out" disabled>−</button>
+                    <button id="map-zoom-reset" type="button">Fit</button>
+                    <button id="map-zoom-in" type="button" aria-label="Zoom in">+</button>
+                </div>
                 <figure>
-                    <img src="images/chilly_waters.png" alt="Map of the Chilly Waters board">
+                    <div id="board-map-view" tabindex="0" role="region" aria-label="Board map. Pinch to zoom or drag to pan.">
+                        <img src="images/chilly_waters.png" alt="Map of the Chilly Waters board" draggable="false">
+                    </div>
                     <figcaption>Fair use screenshot, <a href="https://www.mariowiki.com/index.php?curid=72216">Link</a></figcaption>
                 </figure>
                 <form method="dialog" class="item-dialog-actions"><button autofocus data-modal-dismiss="Close window">Close</button></form>

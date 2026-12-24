@@ -6,6 +6,7 @@ let itemsGained = 0;
 let peakCoins = 0;
 let coinsGained = 0;
 let coinsLost = 0;
+let itemSpacesAdjustment = 0;
 let lastCoinBalance = 0;
 let lastMovementRoll = null;
 let skipperFirstRoll = null;
@@ -92,6 +93,7 @@ function saveState() {
         peakCoins,
         coinsGained,
         coinsLost,
+        itemSpacesAdjustment,
         lastMovementRoll,
         skipperFirstRoll,
         pendingMushrooms,
@@ -166,6 +168,7 @@ function loadState() {
         peakCoins = Math.max(state.peakCoins ?? 0, lastCoinBalance);
         coinsGained = state.coinsGained ?? 0;
         coinsLost = state.coinsLost ?? 0;
+        itemSpacesAdjustment = state.itemSpacesAdjustment ?? 0;
         selectedAbility = Object.hasOwn(abilities, state.selectedAbility) ? state.selectedAbility : null;
         activePlayers = Array.isArray(state.activePlayers)
             ? [...new Set(state.activePlayers.filter(id => Object.hasOwn(chancePlayers, id)))]
@@ -191,6 +194,7 @@ function resetGameState() {
     currentTurn = 0;
     totalMoves = 0;
     minigameWins = itemsGained = peakCoins = coinsGained = coinsLost = lastCoinBalance = 0;
+    itemSpacesAdjustment = 0;
     lastMovementRoll = null;
     skipperFirstRoll = null;
     renderSkipperStatus();
@@ -595,6 +599,7 @@ function openStatsModal() {
 }
 
 function closeStatsModal() {
+    setStatsEditing(false);
     document.getElementById('stats-modal').style.display = 'none';
 }
 
@@ -2282,10 +2287,18 @@ const bankWheel = document.getElementById('bank-coin-wheel');
 let bankSelector;
 
 function setupCoinWheel(wheel, first, last, signal, defaultAmount = COIN_WHEEL_STEP) {
+    const amounts = [];
+    for (let amount = first; amount <= last; amount += COIN_WHEEL_STEP) amounts.push(amount);
+    const defaultIndex = Math.round((defaultAmount - first) / COIN_WHEEL_STEP);
+    return setupNumberWheel(wheel, amounts, defaultIndex, signal);
+}
+
+function setupNumberWheel(wheel, amounts, defaultIndex, signal) {
     const options = document.createDocumentFragment();
-    for (let amount = first; amount <= last; amount += COIN_WHEEL_STEP) {
+    for (const [index, amount] of amounts.entries()) {
         const option = document.createElement('div');
         option.id = `${wheel.id}-amount-${amount}`;
+        option.dataset.index = index;
         option.setAttribute('role', 'option');
         option.setAttribute('aria-selected', 'false');
         option.textContent = amount;
@@ -2317,7 +2330,7 @@ function setupCoinWheel(wheel, first, last, signal, defaultAmount = COIN_WHEEL_S
     }, { passive: true, signal });
     wheel.addEventListener('click', event => {
         const option = event.target.closest('[role="option"]');
-        if (option) scrollToRow((Number(option.textContent) - first) / COIN_WHEEL_STEP);
+        if (option) scrollToRow(Number(option.dataset.index));
     }, { signal });
     wheel.addEventListener('keydown', event => {
         const offsets = { ArrowUp: -1, ArrowDown: 1, PageUp: -10, PageDown: 10 };
@@ -2331,12 +2344,11 @@ function setupCoinWheel(wheel, first, last, signal, defaultAmount = COIN_WHEEL_S
         scrollToRow(index);
     }, { signal });
 
-    const defaultIndex = boundIndex((defaultAmount - first) / COIN_WHEEL_STEP);
-    const reset = () => scrollToRow(defaultIndex);
+    const reset = () => scrollToRow(boundIndex(defaultIndex));
 
     reset();
     return {
-        read: () => first + centeredIndex() * COIN_WHEEL_STEP,
+        read: () => amounts[centeredIndex()],
         reset
     };
 }
@@ -2494,7 +2506,7 @@ const spaceImages = [
 
 
 function countItemSpaces() {
-    return itemSpacesCount + luckySpacesCount;
+    return itemSpacesCount + luckySpacesCount + itemSpacesAdjustment;
 }
 
 function updateStatsOnPage() {
@@ -3537,6 +3549,12 @@ const itemDetails = document.getElementById('item-details');
 const itemOptions = document.getElementById('item-options');
 const itemShopChoices = document.getElementById('item-shop-choices');
 const itemShopBack = document.getElementById('item-shop-back');
+const freeItemPickerButton = document.getElementById('open-free-item-picker');
+const freeItemLabels = {
+    'Poison Mushroom': 'Cursed Mushroom',
+    'Koopa Card': 'Koopa Bank Card',
+    'Lucky Charm': 'Game Guy Coin'
+};
 const itemShopGroups = {
     toad: {
         title: 'Toad Shop',
@@ -3574,7 +3592,7 @@ const itemPrices = {
 };
 
 function pickerItemPrice(item) {
-    if (itemPickerMode === 'plunder') return 0;
+    if (itemPickerMode === 'plunder' || itemPickerMode === 'free') return 0;
     const price = itemPrices[item] ?? 0;
     if (itemPickerMode === 'online') return price + 5;
     if (selectedAbility === 'coupon-clipper') {
@@ -3586,29 +3604,34 @@ function pickerItemPrice(item) {
 
 function renderItemPicker(shop) {
     const plunder = itemPickerMode === 'plunder';
-    const browsing = !plunder && !shop;
+    const free = itemPickerMode === 'free';
+    const browsing = !plunder && !free && !shop;
     const balance = Number(document.getElementById('coin_drop_down').value);
     document.getElementById('item-picker-title').textContent = shop?.title ?? {
         plunder: 'Which item did you take?',
         shop: 'Select an Item',
+        free: 'Select a Free Item',
         online: 'Online Shopper'
     }[itemPickerMode];
     itemPicker.classList.toggle('is-item-shop', !plunder);
+    itemPicker.classList.toggle('is-free-item-picker', free);
     itemShopChoices.hidden = !browsing;
     itemOptions.hidden = browsing;
-    itemShopBack.hidden = !shop;
+    itemShopBack.hidden = !shop && !free;
+    freeItemPickerButton.hidden = !browsing || itemPickerMode !== 'shop';
     itemOptions.replaceChildren();
-    const items = plunder ? itemButtons.keys() : shop?.items ?? [];
+    const items = plunder || free ? itemButtons.keys() : shop?.items ?? [];
     for (const item of items) {
         const option = itemButtons.get(item);
         itemOptions.append(option);
         const cost = pickerItemPrice(item);
         const price = option.querySelector('.item-picker-price');
         price.hidden = plunder;
-        price.textContent = cost ? `${cost} coins` : 'Free';
+        const label = free ? freeItemLabels[item] ?? item
+            : !plunder && item === 'Poison Mushroom' ? 'Cursed Mushroom' : item;
+        price.textContent = free ? label : cost ? `${cost} coins` : 'Free';
         option.disabled = balance < cost;
-        const label = !plunder && item === 'Poison Mushroom' ? 'Cursed Mushroom' : item;
-        option.setAttribute('aria-label', plunder ? label : `${label}, ${price.textContent}`);
+        option.setAttribute('aria-label', plunder || free ? label : `${label}, ${price.textContent}`);
     }
 }
 
@@ -3627,8 +3650,21 @@ for (const button of itemShopChoices.querySelectorAll('button')) {
 }
 
 itemShopBack.addEventListener('click', () => {
+    if (itemPickerMode === 'free') {
+        itemPickerMode = 'shop';
+        renderItemPicker();
+        freeItemPickerButton.focus();
+        return;
+    }
     renderItemPicker();
     itemShopChoices.querySelector('button').focus();
+});
+
+freeItemPickerButton.addEventListener('click', () => {
+    if (!itemPicker.open || itemPickerMode !== 'shop' || freeItemPickerButton.hidden) return;
+    itemPickerMode = 'free';
+    renderItemPicker();
+    itemOptions.querySelector('button').focus();
 });
 
 document.getElementById('use-online-shopper').addEventListener('click', () => {
@@ -3678,11 +3714,12 @@ for (const item of Object.keys(itemImages)) {
             return;
         }
 
-        const slot = itemPickerMode === 'shop' ? activeItemSlot : null;
+        const slot = itemPickerMode === 'shop' || itemPickerMode === 'free' ? activeItemSlot : null;
+        const name = itemPickerMode === 'free' ? freeItemLabels[item] ?? item : item;
         itemPicker.close();
         rewardRollPending = true;
         try {
-            await revealItemReward(item, { image: itemImages[item], name: item }, price, slot);
+            await revealItemReward(item, { image: itemImages[item], name }, price, slot);
         } finally {
             rewardRollPending = false;
         }
@@ -4259,6 +4296,14 @@ function actionLabel(label) {
     return element;
 }
 
+document.getElementById('discard-item').addEventListener('click', () => {
+    if (!itemDetails.open || !activeItemSlot || activeItemSlot.dataset.item === 'Item') return;
+    setSlotItem(activeItemSlot, 'Item');
+    saveState();
+    itemDetails.close();
+    activeItemSlot.focus();
+});
+
 document.getElementById('use-item').addEventListener('click', async () => {
     const item = activeItemSlot.dataset.item;
     if (item === 'Custom Mushroom') {
@@ -4360,7 +4405,8 @@ document.getElementById('use-item').addEventListener('click', async () => {
 
 // Close optional dialogs when their backdrop is clicked.
 window.addEventListener('click', event => {
-    if (event.target.matches('.modal:not(#spaceModal, #hiddenBlockModal)')) {
+    if (event.target.id === 'stats-modal') closeStatsModal();
+    else if (event.target.matches('.modal:not(#spaceModal, #hiddenBlockModal)')) {
         event.target.style.display = 'none';
     }
 });
@@ -4633,6 +4679,166 @@ document.getElementById('open-game-guy')?.addEventListener('click', async () => 
     actionsMenu.close();
     const canceled = await playGameGuy({ fromActions: true });
     if (canceled) actionsMenu.showModal();
+});
+
+const boardMap = document.getElementById('board-map');
+const mapView = document.getElementById('board-map-view');
+const mapZoomOut = document.getElementById('map-zoom-out');
+const mapZoomIn = document.getElementById('map-zoom-in');
+const mapPointers = new Map();
+const mapMaxZoom = 4;
+let mapZoom = 1;
+
+function setMapZoom(scale, anchorX = mapView.clientWidth / 2, anchorY = mapView.clientHeight / 2) {
+    const zoom = Math.max(1, Math.min(mapMaxZoom, scale));
+    const ratio = zoom / mapZoom;
+    const x = (mapView.scrollLeft + anchorX) * ratio - anchorX;
+    const y = (mapView.scrollTop + anchorY) * ratio - anchorY;
+    mapZoom = zoom;
+    mapView.style.setProperty('--map-zoom', zoom);
+    mapView.scrollLeft = x;
+    mapView.scrollTop = y;
+    mapZoomOut.disabled = zoom <= 1;
+    mapZoomIn.disabled = zoom >= mapMaxZoom;
+}
+
+function resetMapZoom() {
+    setMapZoom(1);
+    mapView.scrollLeft = 0;
+    mapView.scrollTop = 0;
+}
+
+mapZoomOut.addEventListener('click', () => setMapZoom(mapZoom / 1.35));
+mapZoomIn.addEventListener('click', () => setMapZoom(mapZoom * 1.35));
+document.getElementById('map-zoom-reset').addEventListener('click', resetMapZoom);
+boardMap.addEventListener('close', () => {
+    mapPointers.clear();
+    resetMapZoom();
+});
+
+mapView.addEventListener('pointerdown', event => {
+    if (event.button !== 0 || mapPointers.size === 2) return;
+    mapView.setPointerCapture(event.pointerId);
+    mapPointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+});
+
+mapView.addEventListener('pointermove', event => {
+    const previous = mapPointers.get(event.pointerId);
+    if (!previous) return;
+    const current = { x: event.clientX, y: event.clientY };
+    mapPointers.set(event.pointerId, current);
+    const dx = current.x - previous.x;
+    const dy = current.y - previous.y;
+
+    if (mapPointers.size === 1) {
+        mapView.scrollLeft -= dx;
+        mapView.scrollTop -= dy;
+        return;
+    }
+
+    const other = [...mapPointers].find(([id]) => id !== event.pointerId)[1];
+    const oldDistance = Math.hypot(previous.x - other.x, previous.y - other.y);
+    if (oldDistance === 0) return;
+    const distance = Math.hypot(current.x - other.x, current.y - other.y);
+    const rect = mapView.getBoundingClientRect();
+    setMapZoom(mapZoom * distance / oldDistance,
+        (previous.x + other.x) / 2 - rect.left, (previous.y + other.y) / 2 - rect.top);
+    mapView.scrollLeft -= dx / 2;
+    mapView.scrollTop -= dy / 2;
+});
+
+for (const event of ['pointerup', 'pointercancel', 'lostpointercapture']) {
+    mapView.addEventListener(event, pointer => mapPointers.delete(pointer.pointerId));
+}
+
+const statsModal = document.getElementById('stats-modal');
+const editStatsButton = document.getElementById('edit-stats');
+const statEditor = document.getElementById('stat-editor');
+const statEditorWheel = document.getElementById('stat-editor-wheel');
+const statEditorTitle = document.getElementById('stat-editor-title');
+const statSetters = {
+    'blue-spaces-count': value => { blueSpacesCount = value; },
+    'red-spaces-count': value => { redSpacesCount = value; },
+    'event-spaces-count': value => { eventSpacesCount = value; },
+    'combined-item-spaces-count': value => { itemSpacesAdjustment = value - itemSpacesCount - luckySpacesCount; },
+    'total-moves-content': value => { totalMoves = value; },
+    'coins-gained-count': value => { coinsGained = value; },
+    'current-coins-count': value => {
+        setCounterValue(document.getElementById('coin_drop_down'), value);
+        lastCoinBalance = value;
+    },
+    'coins-lost-count': value => { coinsLost = value; },
+    'minigame-wins-count': value => { minigameWins = value; },
+    'items-gained-count': value => { itemsGained = value; }
+};
+const coinStatIds = new Set(['coins-gained-count', 'current-coins-count', 'coins-lost-count']);
+const statEditButtons = [];
+let statEditSession;
+
+function setStatsEditing(enabled) {
+    statsModal.classList.toggle('is-editing', enabled);
+    editStatsButton.setAttribute('aria-pressed', enabled);
+    const label = enabled ? 'Done editing statistics' : 'Edit statistics';
+    editStatsButton.setAttribute('aria-label', label);
+    editStatsButton.title = label;
+    for (const button of statEditButtons) button.disabled = !enabled;
+}
+
+function openStatEditor(id, label, current) {
+    if (movementPending || rewardRollPending || gameGuyPlaying || statEditor.open) return;
+    const step = coinStatIds.has(id) ? COIN_WHEEL_STEP : 1;
+    const max = id === 'current-coins-count' ? MAX_COINS : Math.max(step * 100, current + step * 50);
+    const amounts = [0];
+    // Keep the current value selectable even when the coin balance is off the five-coin grid.
+    for (let value = current % step || step; value <= max; value += step) amounts.push(value);
+    if (id === 'current-coins-count' && amounts.at(-1) !== max) amounts.push(max);
+
+    closeStatsModal();
+    statEditorTitle.textContent = `Edit ${label}`;
+    statEditor.showModal();
+    const controller = new AbortController();
+    const selector = setupNumberWheel(statEditorWheel, amounts, amounts.indexOf(current), controller.signal);
+    statEditSession = { id, selector, controller };
+    statEditorWheel.focus({ preventScroll: true });
+}
+
+for (const id of Object.keys(statSetters)) {
+    const count = document.getElementById(id);
+    const term = count.parentElement.querySelector('dt');
+    const label = term.textContent.trim();
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'stat-edit-target';
+    button.disabled = true;
+    button.setAttribute('aria-label', `Edit ${label}`);
+    button.append(...term.childNodes);
+    const pencil = document.createElement('i');
+    pencil.className = 'fa-solid fa-pen stat-tile-pencil';
+    pencil.setAttribute('aria-hidden', 'true');
+    button.append(pencil);
+    term.append(button);
+    statEditButtons.push(button);
+    button.addEventListener('click', () => openStatEditor(id, label, Number(count.textContent)));
+}
+
+editStatsButton.addEventListener('click', () => {
+    const enabled = editStatsButton.getAttribute('aria-pressed') !== 'true';
+    setStatsEditing(enabled);
+    if (enabled && editStatsButton.matches(':focus-visible')) statEditButtons[0].focus();
+});
+
+statEditor.querySelector('form').addEventListener('submit', event => {
+    if (event.submitter?.value !== 'save' || !statEditSession) return;
+    const { id, selector } = statEditSession;
+    statSetters[id](selector.read());
+    saveState();
+});
+
+statEditor.addEventListener('close', () => {
+    statEditSession?.controller.abort();
+    statEditSession = null;
+    openStatsModal();
+    editStatsButton.focus({ preventScroll: true });
 });
 
 for (const dialog of document.querySelectorAll('dialog:has(button[data-modal-dismiss])')) {
