@@ -4370,6 +4370,182 @@ window.addEventListener('click', event => {
 const gameGuyDialog = document.getElementById('game-guy-game');
 let gameGuyPlaying = false;
 
+function luckySevenPayout(player, opponent) {
+    if (player === 7) return 10;
+    if (player < 7 && (opponent > 7 || player >= opponent)) return 2;
+    return 0;
+}
+
+async function playGameGuyLuckySeven(counter, selectButton, canCancel) {
+    const dialog = document.getElementById('game-guy-lucky-seven');
+    const steps = [...dialog.querySelectorAll('.lucky-seven-markers')];
+    const startingLine = document.getElementById('lucky-seven-starting-line');
+    const player = document.getElementById('lucky-seven-player');
+    const opponent = document.getElementById('lucky-seven-opponent');
+    const die = document.getElementById('lucky-seven-die');
+    const status = document.getElementById('lucky-seven-status');
+    const roll = document.getElementById('lucky-seven-roll');
+    const stop = document.getElementById('lucky-seven-stop');
+    const cancel = document.getElementById('lucky-seven-cancel');
+    const done = document.getElementById('lucky-seven-done');
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const preventDismiss = event => event.preventDefault();
+
+    async function rollAndMove(portrait, from) {
+        const face = 1 + Math.floor(Math.random() * 6);
+        die.textContent = '🎲';
+        if (!reducedMotion) await actionDelay(300);
+        die.textContent = String.fromCodePoint(0x267F + face);
+        status.textContent = `${portrait === player ? 'You rolled' : 'Game Guy rolled'} ${face}.`;
+        const destination = from + face;
+        for (let step = from + 1; step <= Math.min(destination, 7); step++) {
+            steps[step - 1].append(portrait);
+            if (!reducedMotion) await actionDelay(95);
+        }
+        if (destination > 7) {
+            portrait.hidden = true;
+            status.textContent += ' Past step 7!';
+        }
+        if (!reducedMotion) await actionDelay(400);
+        return destination;
+    }
+
+    startingLine.append(player, opponent);
+    player.src = document.getElementById('character-image').src;
+    player.hidden = opponent.hidden = false;
+    die.textContent = '🎲';
+    status.textContent = 'Roll to start climbing.';
+    roll.textContent = 'Roll';
+    roll.hidden = false;
+    cancel.hidden = !canCancel;
+    stop.hidden = done.hidden = true;
+    dialog.addEventListener('cancel', preventDismiss);
+    dialog.showModal();
+    if (!shyGuyMusic.playing) shyGuyMusic.start();
+
+    try {
+        if (await selectButton(canCancel ? [roll, cancel] : [roll]) === cancel) return true;
+        roll.hidden = cancel.hidden = true;
+        let playerStep = await rollAndMove(player, 0);
+        let opponentStep = await rollAndMove(opponent, 0);
+        if (opponentStep <= playerStep) opponentStep = await rollAndMove(opponent, opponentStep);
+
+        status.textContent = `You're on step ${playerStep}. ${opponentStep > 7 ? 'Game Guy went past 7.' : `Game Guy is on step ${opponentStep}.`} Roll again or stop?`;
+        roll.textContent = 'Roll Again';
+        roll.hidden = stop.hidden = false;
+        const choice = await selectButton([roll, stop]);
+        roll.hidden = stop.hidden = true;
+        if (choice === roll) playerStep = await rollAndMove(player, playerStep);
+
+        const multiplier = luckySevenPayout(playerStep, opponentStep);
+        const balance = Number(counter.value);
+        const change = Math.min(MAX_COINS, balance * multiplier) - balance;
+        status.textContent = multiplier === 10 ? 'Lucky Seven! Your payout is 10×.'
+            : multiplier === 2 ? 'You win! Your payout is 2×.'
+            : playerStep > 7 ? 'You went past step 7 and lost your coins.'
+            : 'Game Guy finished ahead. You lost your coins.';
+        done.hidden = false;
+        await selectButton([done]);
+        dialog.close();
+        shyGuyMusic.fadeOut();
+        if (change !== 0) await revealLandingCoins(counter, change);
+        return false;
+    } finally {
+        dialog.removeEventListener('cancel', preventDismiss);
+        if (dialog.open) dialog.close();
+    }
+}
+
+const rouletteOptions = [
+    ['Koopa', 'koopa', 2, 6, '#17854b'],
+    ['Bob-omb', 'bobomb', 4, 5, '#284ca3'],
+    ['Dry Bones', 'drybones', 8, 4, '#766046'],
+    ['Boo', 'boo', 16, 3, '#2383a2'],
+    ['Toad', 'toad', 32, 2, '#aa4388'],
+    ['Game Guy', 'game_guy', 64, 1, '#b23646']
+];
+const rouletteSlots = rouletteOptions.flatMap((option, index) => Array(option[3]).fill(index));
+
+async function playGameGuyRoulette(counter, selectButton, canCancel) {
+    const dialog = document.getElementById('game-guy-roulette');
+    const wheel = document.getElementById('roulette-wheel');
+    const options = document.getElementById('roulette-options');
+    const result = document.getElementById('roulette-result');
+    const cancel = document.getElementById('roulette-cancel');
+    const done = document.getElementById('roulette-done');
+    const preventDismiss = event => event.preventDefault();
+    const slotAngle = 360 / rouletteSlots.length;
+
+    const sectors = rouletteSlots.map((index, slot) =>
+        `${rouletteOptions[index][4]} ${slot * slotAngle}deg ${(slot + 1) * slotAngle}deg`
+    );
+    wheel.style.background = `conic-gradient(${sectors.join(', ')})`;
+    wheel.style.transform = 'rotate(0deg)';
+    let firstSlot = 0;
+    const markers = [];
+    const choices = rouletteOptions.map(([name, id, multiplier, slots, color]) => {
+        const image = document.createElement('img');
+        image.src = `images/${id}_char_select.png`;
+        image.alt = '';
+
+        const angle = (firstSlot + slots / 2) * slotAngle * Math.PI / 180;
+        firstSlot += slots;
+        const marker = image.cloneNode();
+        marker.style.left = `${50 + Math.sin(angle) * 32}%`;
+        marker.style.top = `${50 - Math.cos(angle) * 32}%`;
+        markers.push(marker);
+
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.style.setProperty('--roulette-color', color);
+        button.append(image, `${name} ×${multiplier}`);
+        return button;
+    });
+    wheel.replaceChildren(...markers);
+    options.replaceChildren(...choices);
+    result.textContent = '';
+    cancel.hidden = !canCancel;
+    done.hidden = true;
+    dialog.addEventListener('cancel', preventDismiss);
+    dialog.showModal();
+    if (!shyGuyMusic.playing) shyGuyMusic.start();
+
+    try {
+        const choice = await selectButton(canCancel ? [...choices, cancel] : choices);
+        if (choice === cancel) return true;
+        cancel.hidden = true;
+        choices.forEach(button => { button.disabled = true; });
+        choice.classList.add('roulette-pick');
+        result.textContent = 'Spinning...';
+
+        const slot = Math.floor(Math.random() * rouletteSlots.length);
+        const winner = rouletteSlots[slot];
+        const rotation = 1800 - (slot + .5) * slotAngle;
+        const finish = `rotate(${rotation}deg)`;
+        if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+            await wheel.animate([{ transform: 'rotate(0deg)' }, { transform: finish }],
+                { duration: 2400, easing: 'cubic-bezier(.15,.65,.25,1)' }).finished;
+        }
+        wheel.style.transform = finish;
+        choices[winner].classList.add('roulette-winner');
+
+        const [name, , multiplier] = rouletteOptions[winner];
+        const won = choice === choices[winner];
+        const balance = Number(counter.value);
+        const change = won ? Math.min(MAX_COINS, balance * multiplier) - balance : -balance;
+        result.textContent = won ? `${name}! You win ×${multiplier}.` : `${name}! You lost your coins.`;
+        done.hidden = false;
+        await selectButton([done]);
+        dialog.close();
+        shyGuyMusic.fadeOut();
+        if (change !== 0) await revealLandingCoins(counter, change);
+        return false;
+    } finally {
+        dialog.removeEventListener('cancel', preventDismiss);
+        if (dialog.open) dialog.close();
+    }
+}
+
 async function playGameGuy({ fromLanding = false, fromActions = false } = {}) {
     if (!gameGuyDialog || gameGuyPlaying || (movementPending && !fromLanding) || rewardRollPending || abilityReveal.open) return;
     gameGuyPlaying = true;
@@ -4398,6 +4574,13 @@ async function playGameGuy({ fromLanding = false, fromActions = false } = {}) {
 
     gameGuyDialog.addEventListener('cancel', preventDismiss);
     try {
+        const game = Math.floor(Math.random() * 3);
+        if (game === 0) {
+            return await playGameGuyLuckySeven(counter, selectButton, fromActions);
+        }
+        if (game === 1) {
+            return await playGameGuyRoulette(counter, selectButton, fromActions);
+        }
         while (true) {
             message.textContent = 'Pick a chest. Find Boo and lose all your coins. Find a coin and double them.';
             chests.hidden = false;

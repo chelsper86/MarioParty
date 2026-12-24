@@ -176,6 +176,46 @@
             </div>
         </dialog>
 
+        <dialog id="game-guy-lucky-seven" class="item-dialog action-dialog" aria-labelledby="lucky-seven-title">
+            <h3 id="lucky-seven-title">Lucky Seven</h3>
+            <p>Roll once or twice. Reach step 7 exactly for 10× your coins. Tie or beat Game Guy for 2×. Go past 7 or finish behind him and lose your coins.</p>
+            <ol id="lucky-seven-steps" aria-label="Seven steps">
+                <li><div class="lucky-seven-markers"></div><span>1</span></li>
+                <li><div class="lucky-seven-markers"></div><span>2</span></li>
+                <li><div class="lucky-seven-markers"></div><span>3</span></li>
+                <li><div class="lucky-seven-markers"></div><span>4</span></li>
+                <li><div class="lucky-seven-markers"></div><span>5</span></li>
+                <li><div class="lucky-seven-markers"></div><span>6</span></li>
+                <li><div class="lucky-seven-markers"></div><span>7</span></li>
+            </ol>
+            <div id="lucky-seven-starting-line" aria-label="Starting line">
+                <img id="lucky-seven-player" alt="You">
+                <img id="lucky-seven-opponent" src="images/game_guy.png" alt="Game Guy">
+            </div>
+            <div id="lucky-seven-die" aria-hidden="true">🎲</div>
+            <p id="lucky-seven-status" role="status"></p>
+            <div class="item-dialog-actions">
+                <button type="button" id="lucky-seven-roll">Roll</button>
+                <button type="button" id="lucky-seven-stop" hidden>Stop</button>
+                <button type="button" id="lucky-seven-cancel" data-modal-dismiss="Close window">Cancel</button>
+                <button type="button" id="lucky-seven-done" data-modal-dismiss="Close window" hidden>Done</button>
+            </div>
+        </dialog>
+
+        <dialog id="game-guy-roulette" class="item-dialog action-dialog" aria-labelledby="roulette-title">
+            <h3 id="roulette-title">Game Guy Roulette</h3>
+            <p>Pick a character to spin. Match the result to multiply your coins. A miss costs your whole coin balance.</p>
+            <div class="roulette-stage" aria-hidden="true">
+                <div id="roulette-wheel"></div>
+            </div>
+            <div id="roulette-options" aria-label="Choose a character"></div>
+            <p id="roulette-result" role="status"></p>
+            <div class="item-dialog-actions">
+                <button id="roulette-cancel" type="button" data-modal-dismiss="Close window">Cancel</button>
+                <button id="roulette-done" type="button" data-modal-dismiss="Close window" hidden>Done</button>
+            </div>
+        </dialog>
+
         <dialog id="star-action" class="item-dialog action-dialog" aria-labelledby="star-action-title">
             <h3 id="star-action-title">Star Space</h3>
             <p id="star-action-hint">Tap the star to reveal its next blue space.</p>
