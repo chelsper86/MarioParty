@@ -1496,13 +1496,15 @@ function animateBoardArc(image, start, landing, endScale = .38) {
     return image.animate(arc, { duration: 1050, easing: 'ease-in-out', fill: 'forwards' }).finished;
 }
 
+const STAR_BOARD_BLUE_SPACES = 42;
+
 function chooseStarSpaces(count) {
-    const boardSize = 52;
+    const boardSize = STAR_BOARD_BLUE_SPACES;
     const minimumGap = 11;
     const first = 1 + Math.floor(Math.random() * boardSize);
     if (count === 1) return [first];
 
-    // Keep the minimum separation even across the boundary between spaces 52 and 1.
+    // Keep the minimum separation even across the end of the board.
     const offset = minimumGap + Math.floor(Math.random() * (boardSize - 2 * minimumGap + 1));
     return [first, (first - 1 + offset) % boardSize + 1];
 }
@@ -1514,9 +1516,10 @@ starDraw.addEventListener('click', async () => {
     closeStar.disabled = true;
 
     const spaces = chooseStarSpaces(blueLampStarCount);
+    const trackLength = 5;
     const tracks = spaces.map(space => {
-        const firstSpace = Math.min(48, Math.max(1, space - 2));
-        const tiles = Array.from({ length: 5 }, () => document.createElement('span'));
+        const firstSpace = Math.min(STAR_BOARD_BLUE_SPACES - trackLength + 1, Math.max(1, space - 2));
+        const tiles = Array.from({ length: trackLength }, () => document.createElement('span'));
         return { tiles, landingTile: tiles[space - firstSpace] };
     });
     const flights = [starFlight];
