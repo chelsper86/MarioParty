@@ -607,6 +607,7 @@ function closeStatsModal() {
 function setDefaultImage() {
     const defaultImage = defaultImages[rollType];
     document.querySelector("#die-0").setAttribute("src", defaultImage);
+    document.getElementById("bowser-fury-flames").hidden = rollType !== "bowserFury";
 }
 
 const snowButton = document.getElementById('snowButton');
@@ -4450,6 +4451,7 @@ async function playGameGuyLuckySeven(counter, selectButton, canCancel) {
     const player = document.getElementById('lucky-seven-player');
     const opponent = document.getElementById('lucky-seven-opponent');
     const die = document.getElementById('lucky-seven-die');
+    const dieFace = document.getElementById('lucky-seven-die-face');
     const status = document.getElementById('lucky-seven-status');
     const roll = document.getElementById('lucky-seven-roll');
     const stop = document.getElementById('lucky-seven-stop');
@@ -4457,17 +4459,49 @@ async function playGameGuyLuckySeven(counter, selectButton, canCancel) {
     const done = document.getElementById('lucky-seven-done');
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const preventDismiss = event => event.preventDefault();
+    const tapDie = () => roll.click();
+
+    async function animateRoll() {
+        dieFace.textContent = '🎲';
+        if (!reducedMotion) dieFace.classList.add('shake');
+
+        try {
+            if (diceSound.muted) {
+                if (!reducedMotion) await actionDelay(350);
+                return;
+            }
+            const context = getGameAudioContext();
+            if (context?.state === 'suspended') context.resume().catch(() => {});
+            const handlers = new AbortController();
+            const ended = new Promise(resolve => {
+                diceSound.addEventListener('ended', resolve, { once: true, signal: handlers.signal });
+            });
+            try {
+                diceSound.currentTime = 0;
+                const timeout = Number.isFinite(diceSound.duration) ? diceSound.duration * 1000 + 400 : 1600;
+                await Promise.race([
+                    diceSound.play().then(() => ended, () => actionDelay(350)),
+                    actionDelay(timeout)
+                ]);
+            } finally {
+                handlers.abort();
+                diceSound.pause();
+            }
+        } finally {
+            dieFace.classList.remove('shake');
+        }
+    }
 
     async function rollAndMove(portrait, from) {
         const face = 1 + Math.floor(Math.random() * 6);
-        die.textContent = '🎲';
-        if (!reducedMotion) await actionDelay(300);
-        die.textContent = String.fromCodePoint(0x267F + face);
+        await animateRoll();
+        dieFace.textContent = String.fromCodePoint(0x267F + face);
         status.textContent = `${portrait === player ? 'You rolled' : 'Game Guy rolled'} ${face}.`;
         const destination = from + face;
         for (let step = from + 1; step <= Math.min(destination, 7); step++) {
             steps[step - 1].append(portrait);
-            if (!reducedMotion) await actionDelay(95);
+            playSnowballSound(false);
+            await actionDelay(210);
         }
         if (destination > 7) {
             portrait.hidden = true;
@@ -4480,18 +4514,21 @@ async function playGameGuyLuckySeven(counter, selectButton, canCancel) {
     startingLine.append(player, opponent);
     player.src = document.getElementById('character-image').src;
     player.hidden = opponent.hidden = false;
-    die.textContent = '🎲';
+    dieFace.textContent = '🎲';
+    die.disabled = false;
     status.textContent = 'Roll to start climbing.';
     roll.textContent = 'Roll';
     roll.hidden = false;
     cancel.hidden = !canCancel;
     stop.hidden = done.hidden = true;
     dialog.addEventListener('cancel', preventDismiss);
+    die.addEventListener('click', tapDie);
     dialog.showModal();
     if (!shyGuyMusic.playing) shyGuyMusic.start();
 
     try {
         if (await selectButton(canCancel ? [roll, cancel] : [roll]) === cancel) return true;
+        die.disabled = true;
         roll.hidden = cancel.hidden = true;
         let playerStep = await rollAndMove(player, 0);
         let opponentStep = await rollAndMove(opponent, 0);
@@ -4500,7 +4537,9 @@ async function playGameGuyLuckySeven(counter, selectButton, canCancel) {
         status.textContent = `You're on step ${playerStep}. ${opponentStep > 7 ? 'Game Guy went past 7.' : `Game Guy is on step ${opponentStep}.`} Roll again or stop?`;
         roll.textContent = 'Roll Again';
         roll.hidden = stop.hidden = false;
+        die.disabled = false;
         const choice = await selectButton([roll, stop]);
+        die.disabled = true;
         roll.hidden = stop.hidden = true;
         if (choice === roll) playerStep = await rollAndMove(player, playerStep);
 
@@ -4518,6 +4557,8 @@ async function playGameGuyLuckySeven(counter, selectButton, canCancel) {
         if (change !== 0) await revealLandingCoins(counter, change);
         return false;
     } finally {
+        die.disabled = true;
+        die.removeEventListener('click', tapDie);
         dialog.removeEventListener('cancel', preventDismiss);
         if (dialog.open) dialog.close();
     }

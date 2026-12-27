@@ -192,7 +192,9 @@
                 <img id="lucky-seven-player" alt="You">
                 <img id="lucky-seven-opponent" src="images/game_guy.png" alt="Game Guy">
             </div>
-            <div id="lucky-seven-die" aria-hidden="true">🎲</div>
+            <button id="lucky-seven-die" type="button" aria-label="Roll the Lucky Seven die" disabled>
+                <span id="lucky-seven-die-face" aria-hidden="true">🎲</span>
+            </button>
             <p id="lucky-seven-status" role="status"></p>
             <div class="item-dialog-actions">
                 <button type="button" id="lucky-seven-roll">Roll</button>
@@ -843,6 +845,9 @@
     <!--******************** Dice Thumbnails ********************-->
                 <div id="diceThumbnailContainer"></div>
                 <div class="dice-wrapper">
+                    <div id="bowser-fury-flames" aria-hidden="true" hidden>
+                        <img src="images/bowser-fury-fire-ring.png" alt="">
+                    </div>
                     <img src="" id="die-0" alt="Dice Image">
                 </div>
             </div>
