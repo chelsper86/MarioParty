@@ -350,12 +350,14 @@ h1{
     margin: 1vw;
 }*/
 
+/* The full-size layer holds positioned thumbnails and lets clicks through empty areas. */
 #diceThumbnailContainer {
     position: absolute;
     width: 100%;
     height: 100%;
     top: 0;
     left: 0;
+    z-index: 2;
     pointer-events: none; /* Pass clicks through */
 }
 
@@ -385,8 +387,10 @@ h1{
 }
 
 .dice-wrapper{
-    width: 100%;
-    height: 100%;
+    /* Center within the circle without resolving a percentage height. */
+    position: absolute;
+    inset: 0;
+    padding: inherit;
     display: flex;
     justify-content: center;
     align-items: center;
@@ -494,10 +498,11 @@ h3 {
     cursor: pointer;
 }
 
+/* Stack the landing picker above the dice layers and below the Hidden Block overlay. */
 #spaceModal{
     display: none;
     position: fixed;
-    z-index: 1;
+    z-index: 1000;
     left: 0;
     top: 0;
     width: 100%;
@@ -889,10 +894,17 @@ h4{
     font-family: "Poppins", sans-serif;
 }
 
+/* Suppress the focus outline after a tap. Tab restores keyboard focus styling. */
+html[data-pointer-focus] dialog :focus,
+.item-dialog h3[autofocus]:focus {
+    outline: none;
+}
+
 .item-dialog::backdrop {
     background: rgba(0, 0, 0, 0.7);
 }
 
+/* This zero-height sticky bar keeps the generated X visible while the dialog scrolls. */
 .dialog-dismiss-bar {
     position: sticky;
     top: 0;
@@ -1311,6 +1323,7 @@ body:has(#hiddenBlockModal.is-handing-off) #ability-reveal.is-hidden-block-rewar
     max-width: 27rem;
 }
 
+/* The gray middle band marks the selected row in this three-row viewport. */
 .coin-wheel {
     --bank-row-height: 2.75rem;
     box-sizing: border-box;
@@ -1325,6 +1338,7 @@ body:has(#hiddenBlockModal.is-handing-off) #ability-reveal.is-hidden-block-rewar
     background: linear-gradient(#fff 33.333%, #f0f0f0 33.333% 66.667%, #fff 66.667%);
 }
 
+/* Spacer rows allow the first and last options to scroll into the middle band. */
 .coin-wheel::before,
 .coin-wheel::after {
     display: block;
@@ -2387,8 +2401,13 @@ body:has(#ability-reveal[open].is-item-bag-reward) #item-bag-dialog::backdrop {
     pointer-events: none;
 }
 
-#movement-bonus img {
+/* Give the corner indicators the same base size before the landing icon scales. */
+#movement-bonus img,
+#choose-landing-space {
     width: clamp(48px, 12vmin, 112.5px);
+}
+
+#movement-bonus img {
     aspect-ratio: 1;
     object-fit: contain;
     filter: drop-shadow(0 2px 3px #0005);
@@ -2515,6 +2534,7 @@ body:has(#ability-reveal[open].is-item-bag-reward) #item-bag-dialog::backdrop {
     margin: 0;
 }
 
+/* Contain map gestures and scrolling within the map viewport. */
 #board-map-view {
     max-height: 55vh;
     max-height: 55dvh;
@@ -2886,10 +2906,6 @@ body:has(#ability-reveal[open].is-item-bag-reward) #item-bag-dialog::backdrop {
     display: none;
 }
 
-.diceContainer:has(#bowser-fury-flames:not([hidden])) #diceThumbnailContainer {
-    z-index: 2;
-}
-
 .dice-wrapper:has(#bowser-fury-flames:not([hidden])) #die-0 {
     position: relative;
     z-index: 1;
@@ -2908,6 +2924,7 @@ body:has(#ability-reveal[open].is-item-bag-reward) #item-bag-dialog::backdrop {
     animation: bowser-fury-fire-rise 1.1s ease-in-out infinite alternate;
 }
 
+/* A second copy of the fire texture flickers independently of the main image. */
 #bowser-fury-flames::after {
     content: "";
     background: url("images/bowser-fury-fire-ring.png") center / 100% 100% no-repeat;
@@ -2933,4 +2950,73 @@ body:has(#ability-reveal[open].is-item-bag-reward) #item-bag-dialog::backdrop {
     #bowser-fury-flames::after {
         display: none;
     }
+}
+
+#choose-landing-space {
+    position: absolute;
+    /* Mirror the mushroom indicators across the circle. */
+    inset: 14.645% auto auto 14.645%;
+    transform: translate(-50%, -50%);
+    z-index: 3;
+    aspect-ratio: 1;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    cursor: pointer;
+}
+
+#choose-landing-space img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+}
+
+#choose-landing-space[hidden],
+#buy-star-on-route[hidden] {
+    display: none;
+}
+
+#dice-options button:disabled {
+    opacity: .45;
+    cursor: default;
+}
+
+#landing-space-title {
+    padding-inline: 18px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    #choose-landing-space:not([hidden]) {
+        animation: landing-button-pulse 1.25s ease-in-out infinite alternate;
+    }
+}
+
+/* Grow from the base size while keeping the icon centered over its corner anchor. */
+@keyframes landing-button-pulse {
+    from { transform: translate(-50%, -50%) scale(1); }
+    to { transform: translate(-50%, -50%) scale(1.12); }
+}
+
+#shop-item-image {
+    display: block;
+    width: min(25vw, 110px);
+    aspect-ratio: 1;
+    object-fit: contain;
+    margin: 0 auto;
+}
+
+#shop-item-description,
+#shop-item-cost {
+    text-align: center;
+}
+
+#shop-item-cost {
+    font-weight: 700;
+}
+
+#item-options .is-unaffordable .item-picker-price,
+#buy-shop-item:disabled {
+    opacity: .55;
 }

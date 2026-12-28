@@ -2,14 +2,19 @@ let moveDice = document.querySelectorAll(".dice-wrapper");
 const itemSlots = Array.from(document.querySelectorAll('.item-slot'));
 let totalMoves = 0;
 let minigameWins = 0;
+// Lifetime acquisitions for the current game, even after items are used or discarded.
 let itemsGained = 0;
 let peakCoins = 0;
 let coinsGained = 0;
 let coinsLost = 0;
+// Manual correction added to the real item and lucky space counts in Stats.
 let itemSpacesAdjustment = 0;
+// Baseline for counting gains and losses from both game effects and manual counter changes.
 let lastCoinBalance = 0;
 let lastMovementRoll = null;
+// Skipper state: null means inactive, 0 means armed, and a positive number is the first roll.
 let skipperFirstRoll = null;
+// Store counts so multiple mushrooms can contribute to the next movement roll.
 let pendingMushrooms = { red: 0, gold: 0 };
 let selectedAbility = null;
 let rollType = 'move'; // Default roll type
@@ -31,7 +36,39 @@ const COIN_ICON = 'images/coin.svg';
 const RED_COIN_ICON = 'images/redCoin.svg';
 const BOO_BELL_GHOST_IMAGE = 'images/boo_blank.png';
 let currentTurn = 0;
+// Locks movement from the start of a roll through the end of its landing effect.
 let movementPending = false;
+// The roll is complete and the player can handle pass-by actions before selecting a space.
+let awaitingLanding = false;
+const movementDiceTypes = new Set(['move', 'mini', 'cursed']);
+const chooseLandingButton = document.getElementById('choose-landing-space');
+const landingButtonImage = chooseLandingButton.querySelector('img');
+const landingButtonImages = Array.from(
+    document.querySelectorAll('#spaceModal .space-option'),
+    option => option.src
+);
+// Runs the landing icon slideshow only while there is a space to select.
+let landingButtonTimer;
+const buyStarOnRouteButton = document.getElementById('buy-star-on-route');
+
+// Keep the pending landing controls and the dice thumbnail layout in sync.
+function setAwaitingLanding(waiting) {
+    awaitingLanding = waiting;
+    chooseLandingButton.hidden = !waiting;
+    clearInterval(landingButtonTimer);
+    if (waiting && landingButtonImages.length) {
+        let imageIndex = 0;
+        landingButtonImage.src = landingButtonImages[imageIndex];
+        if (landingButtonImages.length > 1 && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+            landingButtonTimer = setInterval(() => {
+                imageIndex = (imageIndex + 1) % landingButtonImages.length;
+                landingButtonImage.src = landingButtonImages[imageIndex];
+            }, 1000);
+        }
+    }
+    buyStarOnRouteButton.hidden = !waiting;
+    displayDiceThumbnailImages(getCurrentDiceImages());
+}
 let activePlayers = [];
 
 const chancePlayers = {
@@ -61,6 +98,7 @@ function setSlotItem(slot, item) {
     slot.setAttribute('aria-label', `Item slot ${slot.dataset.slotNumber}: ${item === 'Item' ? 'empty' : item}`);
 }
 
+// Record any change in the live coin balance before writing the game snapshot.
 function saveState() {
     const coinValue = document.getElementById('coin_drop_down')?.value ?? null;
     if (coinValue !== null) {
@@ -96,6 +134,7 @@ function saveState() {
         itemSpacesAdjustment,
         lastMovementRoll,
         skipperFirstRoll,
+        awaitingLanding,
         pendingMushrooms,
         selectedAbility,
         activePlayers,
@@ -113,6 +152,7 @@ function saveState() {
     }
 }
 
+// Restore the snapshot and supply defaults for fields older saves may not have.
 function loadState() {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return;
@@ -180,6 +220,14 @@ function loadState() {
         displayTotalMoves();
         renderSelectedSpaceImage();
         renderLastMovementRoll();
+        if (state.awaitingLanding === true && Number.isSafeInteger(lastMovementRoll?.value) && lastMovementRoll.value > 0) {
+            const value = lastMovementRoll.value;
+            movementPending = true;
+            setAwaitingLanding(true);
+            const die = document.getElementById('die-0');
+            die.dataset.value = value;
+            die.src = moveDiceImages[value] ?? extendedDiceImages[value - 11] ?? movementNumberImage(String(value), true);
+        }
     } catch (e) {
         console.error('loadState failed (clearing saved state):', e);
         localStorage.removeItem(STORAGE_KEY);
@@ -187,6 +235,10 @@ function loadState() {
 }
 
 function resetGameState() {
+    movementPending = false;
+    setAwaitingLanding(false);
+    landingSpaceModal.style.display = 'none';
+    delete document.getElementById('die-0').dataset.value;
     blueSpacesCount = redSpacesCount = eventSpacesCount = luckySpacesCount = itemSpacesCount = 0;
     bowserSpacesCount = gameguySpacesCount = battleSpacesCount = 0;
     bankSpacesCount = chanceSpacesCount = 0;
@@ -218,6 +270,7 @@ function resetGameState() {
     if (starDropdown) starDropdown.value = '0';
     if (coinDropdown) coinDropdown.value = '0';
     updateStatsOnPage();
+    setRollType('move');
 
     localStorage.removeItem(STORAGE_KEY);
 }
@@ -491,7 +544,8 @@ window.addEventListener("load", (event) => {
     spaceOptions.forEach(option => {
         option.addEventListener('click', async event => {
             event.stopPropagation();
-            if (modal.style.display !== 'block') return;
+            if (!awaitingLanding || modal.style.display !== 'block') return;
+            setAwaitingLanding(false);
 
             const space = option.dataset.spaceType;
             modal.style.display = 'none';
@@ -566,6 +620,7 @@ window.addEventListener("load", (event) => {
 });
  
 // Function to get a random item based on weights (I am using this with the bowser and bowser fury dice so that the chances of getting the really bad stuff is not as high)
+// Give each outcome a slice of the random draw proportional to its weight.
 function getRandomItemWithWeightedProbability(array) {
     const totalWeight = array.reduce((sum, item) => sum + item.weight, 0);
     let random = Math.random() * totalWeight;
@@ -681,11 +736,26 @@ function shakeDice() {
     }, 1250);
 }
 
-// Function to display the modal
-function showSpacesModal() {
-    const modal = document.getElementById('spaceModal');
-    modal.style.display = 'block';
+const landingSpaceModal = document.getElementById('spaceModal');
+const closeLandingSpaceButton = document.getElementById('close-landing-space');
+
+chooseLandingButton.addEventListener('click', () => {
+    if (!awaitingLanding || rewardRollPending || abilityReveal.open || diceEvent.open || gameGuyPlaying) return;
+    landingSpaceModal.style.display = 'block';
+    closeLandingSpaceButton.focus({ preventScroll: true });
+});
+
+function closeLandingSpacePicker() {
+    landingSpaceModal.style.display = 'none';
+    chooseLandingButton.focus({ preventScroll: true });
 }
+
+closeLandingSpaceButton.addEventListener('click', closeLandingSpacePicker);
+document.addEventListener('keydown', event => {
+    if (event.key !== 'Escape' || landingSpaceModal.style.display !== 'block') return;
+    event.preventDefault();
+    closeLandingSpacePicker();
+});
 
 document.addEventListener('DOMContentLoaded', () => {
   // For every dropDownContainer on the page…
@@ -743,7 +813,7 @@ document.addEventListener('DOMContentLoaded', () => {
 const resetBtn = document.getElementById('reset-game-button');
 if (resetBtn) {
   resetBtn.addEventListener('click', () => {
-    if (movementPending) return;
+    if ((movementPending && !awaitingLanding) || rewardRollPending || gameGuyPlaying || abilityReveal.open || diceEvent.open) return;
     const confirmReset = window.confirm('Reset the game and clear your stats and items?');
     if (!confirmReset) return;
 
@@ -793,8 +863,10 @@ function renderMovementBonus() {
     if (!holder.hidden) {
         holder.setAttribute('aria-label', `Next movement roll bonus: +${pendingMushrooms.red * 5 + pendingMushrooms.gold * 10}`);
     }
+    displayDiceThumbnailImages(getCurrentDiceImages());
 }
 
+// Build a local SVG for a bonus label or a combined roll with no matching PNG.
 function movementNumberImage(text, dieFace = false) {
     const background = dieFace ? '<rect x="16" y="16" width="208" height="208" rx="32" fill="white" stroke="#191919" stroke-width="8"/>' : '';
     const fontSize = text.length > 3 ? 66 : 100;
@@ -823,7 +895,8 @@ function renderSkipperStatus() {
     renderAbilitySlot();
 }
 
-async function finishMovementRoll(value, image, spaceDelay) {
+// Hold the first Skipper roll for the second throw, then record the combined move and offer the landing picker.
+async function finishMovementRoll(value, image) {
     const die = document.getElementById('die-0');
     if (skipperFirstRoll === 0) {
         skipperFirstRoll = value;
@@ -857,7 +930,6 @@ async function finishMovementRoll(value, image, spaceDelay) {
         console.log(`Skipper total: ${firstRoll} + ${value} = ${combined}`);
         value = combined;
         image = moveDiceImages[value] ?? extendedDiceImages[value - 11] ?? movementNumberImage(String(value), true);
-        spaceDelay = 550;
         currentTurn += 2;
         skipperFirstRoll = null;
         renderSkipperStatus();
@@ -868,8 +940,8 @@ async function finishMovementRoll(value, image, spaceDelay) {
     die.dataset.value = value;
     recordMovementRoll(value, image);
     updateTurnDropdown();
+    setAwaitingLanding(true);
     saveState();
-    setTimeout(showSpacesModal, spaceDelay);
 }
 
 function rollMovementDice(sides, getFace) {
@@ -926,7 +998,7 @@ function rollMovementDice(sides, getFace) {
             }
         }
 
-        await finishMovementRoll(total, face, bonus ? 550 : 1750);
+        await finishMovementRoll(total, face);
     }, 1250);
 }
 
@@ -937,6 +1009,7 @@ const landingDice = {
     battle: 'battle'
 };
 
+// Dispatch the landing reward, event, or dice switch after the destination is selected.
 async function applyLandingEffect(space, landingAmount) {
     const coinCounter = document.getElementById('coin_drop_down');
     if (space === 'blue' || space === 'red') {
@@ -968,6 +1041,7 @@ async function buyStar(coinCounter, cost = STAR_COST, beforeStar) {
     });
 }
 
+// Run the shared purchase prompt and report the outcome to callers that also apply a landing effect.
 async function resolveStarLanding() {
     const dialog = document.getElementById('star-purchase');
     const coinCounter = document.getElementById('coin_drop_down');
@@ -996,6 +1070,7 @@ async function resolveStarLanding() {
 const SNOWBALL_SURGE_MULTIPLIER = 2.4;
 const SNOWBALL_JUMP_MS = 560;
 
+// Use an inset hitbox so a portrait’s surrounding transparent pixels do not cause collisions.
 function snowballTouchesPlayer(ball, player, radius) {
     const centerX = ball.left + ball.width / 2;
     const centerY = ball.top + ball.height / 2;
@@ -1384,6 +1459,7 @@ const starFlight = document.getElementById('star-flight');
 const starDrawImage = starDraw.querySelector('img');
 const starActionTitle = document.getElementById('star-action-title');
 const blueLampSmoke = document.getElementById('blue-lamp-smoke');
+// The Blue Lamp reuses the Star Space dialog with its own controls, animation, and music.
 let starFromBlueLamp = false;
 const closeStar = document.getElementById('close-star-action');
 let starAnimating = false;
@@ -1403,6 +1479,7 @@ const BOO_GRID_SIZE = 9;
 const BOO_COIN_STEP = 5;
 const actionDelay = ms => new Promise(resolve => setTimeout(resolve, ms));
 let booBusy = false;
+// Absolute cutoff for counting taps, even when the countdown display updates late.
 let booDeadline = 0;
 let booHits = 0;
 let booPosition = -1;
@@ -1410,7 +1487,18 @@ let booFeedbackTimer;
 let gameAudioContext;
 
 document.getElementById('open-actions').addEventListener('click', () => {
-    if (!movementPending && !rewardRollPending && !booBusy) actionsMenu.showModal();
+    if ((!movementPending || awaitingLanding) && !rewardRollPending && !booBusy) actionsMenu.showModal();
+});
+
+buyStarOnRouteButton.addEventListener('click', async () => {
+    if (!awaitingLanding || rewardRollPending) return;
+    actionsMenu.close();
+    rewardRollPending = true;
+    try {
+        await resolveStarLanding();
+    } finally {
+        rewardRollPending = false;
+    }
 });
 
 function openStarAction(fromBlueLamp = false) {
@@ -1477,6 +1565,7 @@ async function squeezeAndSmoke(lamp, smoke) {
     await squeeze.finished;
 }
 
+// Translate and shrink the image between two screen positions while adding lift and rotation.
 function animateBoardArc(image, start, landing, endScale = .38) {
     image.style.left = `${start.left}px`;
     image.style.top = `${start.top}px`;
@@ -1498,13 +1587,14 @@ function animateBoardArc(image, start, landing, endScale = .38) {
 
 const STAR_BOARD_BLUE_SPACES = 42;
 
+// Pick numbered blue spaces, keeping a minimum gap around the circular board for two stars.
 function chooseStarSpaces(count) {
     const boardSize = STAR_BOARD_BLUE_SPACES;
     const minimumGap = 11;
     const first = 1 + Math.floor(Math.random() * boardSize);
     if (count === 1) return [first];
 
-    // Keep the minimum separation even across the end of the board.
+    // Keep the minimum separation even across the boundary between the last and first spaces.
     const offset = minimumGap + Math.floor(Math.random() * (boardSize - 2 * minimumGap + 1));
     return [first, (first - 1 + offset) % boardSize + 1];
 }
@@ -1516,8 +1606,8 @@ starDraw.addEventListener('click', async () => {
     closeStar.disabled = true;
 
     const spaces = chooseStarSpaces(blueLampStarCount);
-    const trackLength = 5;
     const tracks = spaces.map(space => {
+        const trackLength = 5;
         const firstSpace = Math.min(STAR_BOARD_BLUE_SPACES - trackLength + 1, Math.max(1, space - 2));
         const tiles = Array.from({ length: trackLength }, () => document.createElement('span'));
         return { tiles, landingTile: tiles[space - firstSpace] };
@@ -2107,6 +2197,7 @@ const blueLampMusic = createLoopingMusic('audio/blue_lamp_music.mp3');
 const snowballMusic = createLoopingMusic('audio/snow_ball_game.mp3');
 const mrBlizzardMusic = createLoopingMusic('audio/chilly_waters_music.mp3');
 
+// Give each music track a shared mute setting and a cancellable fade before it stops.
 function createLoopingMusic(path) {
     const audio = preloadGameAudio(new Audio(path));
     audio.loop = true;
@@ -2305,6 +2396,8 @@ function setupCoinWheel(wheel, first, last, signal, defaultAmount = COIN_WHEEL_S
     return setupNumberWheel(wheel, amounts, defaultIndex, signal);
 }
 
+// Build a scrollable number picker whose centered row is the selected value.
+// A caller can abort the event listeners when a temporary picker closes.
 function setupNumberWheel(wheel, amounts, defaultIndex, signal) {
     const options = document.createDocumentFragment();
     for (const [index, amount] of amounts.entries()) {
@@ -2638,6 +2731,7 @@ const bowserEvents = {
 };
 
 const diceEvent = document.getElementById('dice-event');
+// Guards asynchronous rewards and counter updates against repeated clicks or overlapping rolls.
 let rewardRollPending = false;
 
 diceEvent.addEventListener('click', event => {
@@ -2917,6 +3011,7 @@ const preloadedGameImages = Array.from(gameImageSources, source => {
 
 abilityReveal.addEventListener('cancel', event => event.preventDefault());
 
+// Add a dropdown option when restoring or applying a value outside the predefined list.
 function setCounterValue(counter, value) {
     const label = String(value);
     if (![...counter.options].some(option => option.value === label)) {
@@ -2931,6 +3026,7 @@ function updateCounterBy(counter, amount) {
     saveState();
 }
 
+// Finish the reward animation before committing the coin or star change.
 async function revealCounterChange(counter, amount, reveal) {
     await showRewardReveal({ ...reveal, destination: counter });
 
@@ -2971,6 +3067,7 @@ async function revealHiddenBlockReward(origin) {
     await revealItemReward(reward, { image: blockDiceImages[reward], name: reward, origin });
 }
 
+// Find or confirm an inventory slot before charging for a shop item, then reveal and store it.
 async function revealItemReward(item, reveal, price = 0, preferredSlot = null) {
     let slot = preferredSlot ?? itemSlots.find(itemSlot => itemSlot.dataset.item === 'Item');
 
@@ -3027,6 +3124,7 @@ async function revealRandomAbility() {
     }
 }
 
+// Wait for the player to pick a full inventory slot or cancel the replacement.
 function chooseItemToReplace() {
     const menu = document.getElementById('reward-swap');
     const options = document.getElementById('reward-swap-options');
@@ -3059,6 +3157,8 @@ function chooseItemToReplace() {
     });
 }
 
+// Shared reward overlay: reveal the art, resolve its destination, and animate it into place.
+// Callers decide how and when to apply the actual reward.
 async function showRewardReveal({ image, name, destination, origin, chooseDestination, onSettle, revealDuration = 3000, coinLanding = false, redSpaceLoss = false, fromItemBag = false, movementBoost = false, largeBoo = false }) {
     abilityRevealImage.style.visibility = 'hidden';
     abilityRevealImage.src = image;
@@ -3178,6 +3278,7 @@ const diceChoices = {
     // chance: 'Chance Dice',
 };
 
+// With a Custom Mushroom slot, show movement numbers instead of dice types.
 function openDicePicker(slot = null) {
     const choosingMovement = slot !== null;
     const title = document.getElementById('dice-picker-title');
@@ -3191,6 +3292,7 @@ function openDicePicker(slot = null) {
     for (const [type, label] of choices) {
         const option = document.createElement('button');
         option.type = 'button';
+        option.disabled = movementPending && (choosingMovement || movementDiceTypes.has(type));
 
         const image = document.createElement('img');
         image.src = choosingMovement ? moveDiceImages[type] : defaultImages[type];
@@ -3209,6 +3311,7 @@ function openDicePicker(slot = null) {
                 }
                 return;
             }
+            if (movementPending && movementDiceTypes.has(type)) return;
             setRollType(type);
             dicePicker.close();
         });
@@ -3262,7 +3365,7 @@ async function useCustomMovement(slot, value, selectedImage) {
         die.style.visibility = 'visible';
         setSlotItem(slot, 'Item');
         console.log(`Custom Mushroom roll: ${value}`);
-        await finishMovementRoll(value, image, 550);
+        await finishMovementRoll(value, image);
     }
 }
 
@@ -3282,8 +3385,6 @@ function setRollType(value) {
     if (wasBowserDice && !isBowserDice) bowserDiceMusic.fadeOut();
     if (isShopMusicDice && !wasShopMusicDice) shopDiceMusic.start();
     if (wasShopMusicDice && !isShopMusicDice) shopDiceMusic.fadeOut();
-    // Display all images after changing the roll type
-    displayDiceThumbnailImages(getCurrentDiceImages());
 }
 
 // Initially set the default image
@@ -3291,7 +3392,8 @@ setDefaultImage();
 
 function rollDice() {
     setTimeout(function () {
-        if (movementPending || rewardRollPending || abilityReveal.open || diceEvent.open) return;
+        if (rewardRollPending || abilityReveal.open || diceEvent.open) return;
+        if (movementPending && (!awaitingLanding || movementDiceTypes.has(rollType))) return;
 
         if (rollType === 'move') {
             rollMoveDice();
@@ -3321,6 +3423,7 @@ function rollDice() {
     });
 }
 
+// Position the current die’s outcome thumbnails around the available part of the circle.
 function displayDiceThumbnailImages(imageObject) {
     // Select the new container
     const diceThumbnailContainer = document.getElementById('diceThumbnailContainer');
@@ -3337,7 +3440,24 @@ function displayDiceThumbnailImages(imageObject) {
     const totalImages = Object.keys(imageObject).length;
 
     // Adjust starting angle to center the first image at 12 o'clock
-    const baseAngle = totalImages % 2 === 0 ? -Math.PI / totalImages : -Math.PI / 2;
+    if (!totalImages) return;
+    const hasMushroom = pendingMushrooms.red > 0 || pendingMushrooms.gold > 0;
+    const useLowerArc = awaitingLanding && hasMushroom;
+    const lowerArcStart = -Math.PI / 15;
+    const lowerArcEnd = Math.PI - lowerArcStart;
+    const angleStep = useLowerArc
+        ? (lowerArcEnd - lowerArcStart) / Math.max(1, totalImages - 1)
+        : 2 * Math.PI / totalImages;
+    let baseAngle = totalImages % 2 === 0 ? -angleStep / 2 : -Math.PI / 2;
+
+    if (useLowerArc) {
+        baseAngle = totalImages === 1 ? Math.PI / 2 : lowerArcStart;
+    } else if (awaitingLanding || hasMushroom) {
+        // Center the occupied corner in the nearest gap in the full ring.
+        const indicatorAngle = awaitingLanding ? -3 * Math.PI / 4 : -Math.PI / 4;
+        const stepsToIndicator = (indicatorAngle - baseAngle) / angleStep;
+        baseAngle += (stepsToIndicator - Math.floor(stepsToIndicator) - .5) * angleStep;
+    }
 
     let index = 0;
     for (const key in imageObject) {
@@ -3345,7 +3465,7 @@ function displayDiceThumbnailImages(imageObject) {
             const imageUrl = imageObject[key];
 
             // Calculate position for each image
-            const angle = baseAngle + (index / totalImages) * 2 * Math.PI;
+            const angle = baseAngle + index * angleStep;
             const x = centerX + radius * Math.cos(angle);
             const y = centerY + radius * Math.sin(angle);
 
@@ -3558,6 +3678,8 @@ const itemDescriptions = {
 
 const itemPicker = document.getElementById('item-picker');
 const itemDetails = document.getElementById('item-details');
+const shopItemPreview = document.getElementById('shop-item-preview');
+const shopItemBuy = document.getElementById('buy-shop-item');
 const itemOptions = document.getElementById('item-options');
 const itemShopChoices = document.getElementById('item-shop-choices');
 const itemShopBack = document.getElementById('item-shop-back');
@@ -3580,7 +3702,9 @@ const itemShopGroups = {
     }
 };
 const itemButtons = new Map();
+// The inventory slot that opened the item menu and receives an item bought there.
 let activeItemSlot;
+// Distinguishes regular shopping, Online Shopper, the free picker, and Plunder Chest.
 let itemPickerMode;
 const itemPrices = {
     'Red Mushroom': 5,
@@ -3603,6 +3727,7 @@ const itemPrices = {
     // 'Lucky Charm': 30
 };
 
+// Resolve mode-specific pricing before applying the regular shop’s rounded coupon discount.
 function pickerItemPrice(item) {
     if (itemPickerMode === 'plunder' || itemPickerMode === 'free') return 0;
     const price = itemPrices[item] ?? 0;
@@ -3642,7 +3767,7 @@ function renderItemPicker(shop) {
         const label = free ? freeItemLabels[item] ?? item
             : !plunder && item === 'Poison Mushroom' ? 'Cursed Mushroom' : item;
         price.textContent = free ? label : cost ? `${cost} coins` : 'Free';
-        option.disabled = balance < cost;
+        option.classList.toggle('is-unaffordable', balance < cost);
         option.setAttribute('aria-label', plunder || free ? label : `${label}, ${price.textContent}`);
     }
 }
@@ -3700,6 +3825,22 @@ itemSlots.forEach(slot => {
     });
 });
 
+// Show the item details and return whether the player confirmed the purchase.
+function previewShopItem(item, price, canAfford) {
+    document.getElementById('shop-item-name').textContent = freeItemLabels[item] ?? item;
+    document.getElementById('shop-item-image').src = itemImages[item];
+    document.getElementById('shop-item-description').textContent = itemDescriptions[item];
+    document.getElementById('shop-item-cost').textContent = canAfford
+        ? `Cost: ${price} coins`
+        : `Cost: ${price} coins. You don't have enough coins.`;
+    shopItemBuy.disabled = !canAfford;
+    shopItemPreview.returnValue = '';
+    return new Promise(resolve => {
+        shopItemPreview.addEventListener('close', () => resolve(shopItemPreview.returnValue === 'buy'), { once: true });
+        shopItemPreview.showModal();
+    });
+}
+
 for (const item of Object.keys(itemImages)) {
     if (item === 'Item') continue;
 
@@ -3715,9 +3856,9 @@ for (const item of Object.keys(itemImages)) {
     option.append(image, priceLabel);
 
     option.addEventListener('click', async () => {
-        if (!itemPicker.open || option.parentElement !== itemOptions || option.disabled) return;
+        if (!itemPicker.open || option.parentElement !== itemOptions || shopItemPreview.open || rewardRollPending) return;
         const price = pickerItemPrice(item);
-        if (Number(document.getElementById('coin_drop_down').value) < price) return;
+        const counter = document.getElementById('coin_drop_down');
         if (itemPickerMode === 'plunder') {
             setSlotItem(activeItemSlot, 'Item');
             saveState();
@@ -3728,6 +3869,8 @@ for (const item of Object.keys(itemImages)) {
 
         const slot = itemPickerMode === 'shop' || itemPickerMode === 'free' ? activeItemSlot : null;
         const name = itemPickerMode === 'free' ? freeItemLabels[item] ?? item : item;
+        if (price > 0 && !(await previewShopItem(item, price, Number(counter.value) >= price))) return;
+        if (!itemPicker.open || Number(counter.value) < price || rewardRollPending) return;
         itemPicker.close();
         rewardRollPending = true;
         try {
@@ -4309,6 +4452,7 @@ function actionLabel(label) {
 }
 
 const discardItemConfirmation = document.getElementById('discard-item-confirmation');
+// Remember the slot and its item while the discard confirmation is open.
 let pendingDiscard;
 
 document.getElementById('discard-item').addEventListener('click', () => {
@@ -4658,7 +4802,7 @@ async function playGameGuyRoulette(counter, selectButton, canCancel) {
 }
 
 async function playGameGuy({ fromLanding = false, fromActions = false } = {}) {
-    if (!gameGuyDialog || gameGuyPlaying || (movementPending && !fromLanding) || rewardRollPending || abilityReveal.open) return;
+    if (!gameGuyDialog || gameGuyPlaying || (movementPending && !awaitingLanding && !fromLanding) || rewardRollPending || abilityReveal.open) return;
     gameGuyPlaying = true;
     const counter = document.getElementById('coin_drop_down');
     const message = document.getElementById('game-guy-message');
@@ -4754,6 +4898,7 @@ const mapPointers = new Map();
 const mapMaxZoom = 4;
 let mapZoom = 1;
 
+// Keep the map point under the zoom anchor steady as the scale changes.
 function setMapZoom(scale, anchorX = mapView.clientWidth / 2, anchorY = mapView.clientHeight / 2) {
     const zoom = Math.max(1, Math.min(mapMaxZoom, scale));
     const ratio = zoom / mapZoom;
@@ -4838,6 +4983,7 @@ const statSetters = {
 };
 const coinStatIds = new Set(['coins-gained-count', 'current-coins-count', 'coins-lost-count']);
 const statEditButtons = [];
+// Holds the active stat, its picker, and the controller for removing picker listeners.
 let statEditSession;
 
 function setStatsEditing(enabled) {
@@ -4927,6 +5073,8 @@ for (const dialog of document.querySelectorAll('dialog:has(button[data-modal-dis
     }
 
     close.addEventListener('click', () => availableDismissal()?.click());
+    // A MutationObserver runs when the watched DOM attributes change. Here it keeps the
+    // dialog’s X button in sync with whichever dismissal action is currently available.
     new MutationObserver(() => {
         const target = availableDismissal();
         const hidden = !target;

@@ -34,7 +34,7 @@
             <div id="index_logo"><img src="images/index_logo.png" alt="Logo"></div>
         </div>-->
         <dialog id="snowball-game" class="item-dialog" aria-labelledby="snowball-title">
-            <h3 id="snowball-title">Snowball Jump</h3>
+            <h3 id="snowball-title" tabindex="-1" autofocus>Snowball Jump</h3>
             <p id="snowball-instructions">Jump over all three snowballs. Tap anywhere on the screen or press Space to jump.</p>
             <button type="button" id="snowball-track" aria-label="Jump over the snowball" aria-describedby="snowball-direction snowball-instructions" disabled>
                 <span id="snowball-direction" role="img"></span>
@@ -50,8 +50,9 @@
             </div>
         </dialog>
 
+        <!-- Autofocus on the heading keeps Safari from outlining an action when this dialog opens. -->
         <dialog id="actions-menu" class="item-dialog action-dialog" aria-labelledby="actions-title">
-            <h3 id="actions-title">Actions</h3>
+            <h3 id="actions-title" tabindex="-1" autofocus>Actions</h3>
             <div class="action-choices">
                 <button type="button" id="open-star-action" class="action-icon">
                     <img src="images/spaces/spaces_star.png" alt="">Star Space
@@ -75,11 +76,14 @@
                     <img src="images/star.svg" alt="">Bonus Stars
                 </button>
             </div>
-            <form method="dialog" class="item-dialog-actions"><button data-modal-dismiss="Close window">Close</button></form>
+            <form method="dialog" class="item-dialog-actions">
+                <button type="button" id="buy-star-on-route" hidden>Buy a Star</button>
+                <button data-modal-dismiss="Close window">Close</button>
+            </form>
         </dialog>
 
         <dialog id="game-win" class="item-dialog action-dialog" aria-labelledby="game-win-title">
-            <h3 id="game-win-title">Game Win</h3>
+            <h3 id="game-win-title" tabindex="-1" autofocus>Game Win</h3>
             <form id="game-win-question" method="dialog">
                 <p>Did you win the minigame?</p>
                 <div class="item-dialog-actions">
@@ -98,7 +102,7 @@
         </dialog>
 
         <dialog id="bonus-stars" class="item-dialog action-dialog" aria-labelledby="bonus-stars-title">
-            <h3 id="bonus-stars-title">Bonus Stars</h3>
+            <h3 id="bonus-stars-title" tabindex="-1" autofocus>Bonus Stars</h3>
             <p id="bonus-star-instructions">Tap the star to randomly draw three Bonus Stars.</p>
             <button type="button" id="draw-bonus-stars" class="action-icon" aria-label="Draw three Bonus Stars">
                 <img src="images/star.svg" alt="">
@@ -108,7 +112,7 @@
         </dialog>
 
         <dialog id="mr-blizzard-menu" class="item-dialog action-dialog" aria-labelledby="mr-blizzard-title">
-            <h3 id="mr-blizzard-title">Mr. Blizzard</h3>
+            <h3 id="mr-blizzard-title" tabindex="-1" autofocus>Mr. Blizzard</h3>
             <section id="mr-blizzard-choices">
                 <div class="item-dialog-actions">
                     <button type="button" id="mr-blizzard-send"><i class="fa-solid fa-paper-plane fa-fw" aria-hidden="true"></i> Send!</button>
@@ -131,7 +135,7 @@
         </dialog>
 
         <dialog id="ice-pond" class="item-dialog action-dialog" aria-labelledby="ice-pond-title">
-            <h3 id="ice-pond-title">Ice Pond</h3>
+            <h3 id="ice-pond-title" tabindex="-1" autofocus>Ice Pond</h3>
             <div class="ice-pond-art">
                 <button type="button" id="test-ice" aria-label="Test the ice">
                     <img src="images/ice_pond.png" alt="">
@@ -147,7 +151,7 @@
         </dialog>
 
         <dialog id="game-guy-target-dialog" class="item-dialog action-dialog" aria-labelledby="game-guy-target-title">
-            <h3 id="game-guy-target-title">Game Guy Coin</h3>
+            <h3 id="game-guy-target-title" tabindex="-1" autofocus>Game Guy Coin</h3>
             <p id="game-guy-target-message" role="status"></p>
             <div id="game-guy-targets"></div>
             <div class="item-dialog-actions">
@@ -157,7 +161,7 @@
         </dialog>
 
         <dialog id="game-guy-game" class="item-dialog action-dialog" aria-labelledby="game-guy-title">
-            <h3 id="game-guy-title">Game Guy</h3>
+            <h3 id="game-guy-title" tabindex="-1" autofocus>Game Guy</h3>
             <p id="game-guy-message" role="status"></p>
             <div id="game-guy-chests" class="action-choices">
                 <button type="button" class="action-icon" data-chest="0" aria-label="Open left chest">
@@ -177,7 +181,7 @@
         </dialog>
 
         <dialog id="game-guy-lucky-seven" class="item-dialog action-dialog" aria-labelledby="lucky-seven-title">
-            <h3 id="lucky-seven-title">Lucky Seven</h3>
+            <h3 id="lucky-seven-title" tabindex="-1" autofocus>Lucky Seven</h3>
             <p>Roll once or twice. Reach step 7 exactly for 10× your coins. Tie or beat Game Guy for 2×. Go past 7 or finish behind him and lose your coins.</p>
             <ol id="lucky-seven-steps" aria-label="Seven steps">
                 <li><div class="lucky-seven-markers"></div><span>1</span></li>
@@ -205,7 +209,7 @@
         </dialog>
 
         <dialog id="game-guy-roulette" class="item-dialog action-dialog" aria-labelledby="roulette-title">
-            <h3 id="roulette-title">Game Guy Roulette</h3>
+            <h3 id="roulette-title" tabindex="-1" autofocus>Game Guy Roulette</h3>
             <p>Pick a character to spin. Match the result to multiply your coins. A miss costs your whole coin balance.</p>
             <div class="roulette-stage" aria-hidden="true">
                 <div id="roulette-wheel"></div>
@@ -219,7 +223,7 @@
         </dialog>
 
         <dialog id="star-action" class="item-dialog action-dialog" aria-labelledby="star-action-title">
-            <h3 id="star-action-title">Star Space</h3>
+            <h3 id="star-action-title" tabindex="-1" autofocus>Star Space</h3>
             <p id="star-action-hint">Tap the star to reveal its next blue space.</p>
             <div id="blue-lamp-count" class="item-dialog-actions" role="group" aria-label="Number of stars to move" hidden>
                 <button type="button" data-star-count="1">1 star</button>
@@ -239,7 +243,7 @@
         </dialog>
 
         <dialog id="boo-choice-menu" class="item-dialog action-dialog" aria-labelledby="boo-choice-title">
-            <h3 id="boo-choice-title">Boo</h3>
+            <h3 id="boo-choice-title" tabindex="-1" autofocus>Boo</h3>
             <div class="item-dialog-actions">
                 <button type="button" id="open-boo-steal"><i class="fa-solid fa-user-secret fa-fw" aria-hidden="true"></i> Steal!</button>
                 <button type="button" id="open-boo-block"><span class="boo-block-shield" aria-hidden="true"></span> Block!</button>
@@ -248,7 +252,7 @@
         </dialog>
 
         <dialog id="boo-steal-menu" class="item-dialog action-dialog" aria-labelledby="boo-steal-title">
-            <h3 id="boo-steal-title">Boo's Services</h3>
+            <h3 id="boo-steal-title" tabindex="-1" autofocus>Boo's Services</h3>
             <div id="boo-steal-options" class="item-dialog-actions">
                 <button type="button" data-steal="coins">
                     <span class="boo-steal-reward">Steal Coins<img src="images/coin.svg" alt=""></span>
@@ -271,6 +275,7 @@
             <h3 id="boo-coin-collection-title">Collect Stolen Coins</h3>
             <p>Have the player of your choice open <strong>Actions</strong>, tap <strong>Boo</strong>, then choose <strong>Block!</strong> to try to reduce how many coins Boo steals.</p>
             <p>Enter the number of coins Boo actually took.</p>
+            <!-- The game generates the selectable rows at runtime and reads the centered row. -->
             <div id="boo-coin-wheel" class="coin-wheel" tabindex="0" role="listbox" aria-label="Coins stolen" autofocus></div>
             <form method="dialog" class="item-dialog-actions">
                 <button type="submit">Collect Coins</button>
@@ -278,7 +283,7 @@
         </dialog>
 
         <dialog id="boo-action" class="item-dialog action-dialog" aria-labelledby="boo-action-title">
-            <h3 id="boo-action-title">Boo</h3>
+            <h3 id="boo-action-title" tabindex="-1" autofocus>Boo</h3>
             <p id="boo-action-hint">Tap white Boo fast to save coins. Avoid red Boo!</p>
             <div id="boo-action-status" role="status"></div>
             <div id="boo-board" hidden>
@@ -305,7 +310,7 @@
         </dialog>
 
         <dialog id="active-players" class="item-dialog" aria-labelledby="active-players-title" aria-describedby="active-players-hint">
-            <h3 id="active-players-title">Select Active Players</h3>
+            <h3 id="active-players-title" tabindex="-1" autofocus>Select Active Players</h3>
             <p id="active-players-hint">Select at least two characters playing this game.</p>
             <div id="active-player-options"></div>
             <form method="dialog" class="item-dialog-actions">
@@ -314,7 +319,7 @@
         </dialog>
 
         <dialog id="warp-block-dialog" class="item-dialog action-dialog" aria-labelledby="warp-block-title">
-            <h3 id="warp-block-title">Warp Block</h3>
+            <h3 id="warp-block-title" tabindex="-1" autofocus>Warp Block</h3>
             <p id="warp-block-status" role="status"></p>
             <div class="chance-reel warp-reel" data-role="character">
                 <button type="button" aria-label="Stop the character reel" disabled>
@@ -326,7 +331,7 @@
         </dialog>
 
         <dialog id="chance-time" class="item-dialog" aria-labelledby="chance-time-title">
-            <h3 id="chance-time-title">Chance Time</h3>
+            <h3 id="chance-time-title" tabindex="-1" autofocus>Chance Time</h3>
             <p id="chance-time-status" role="status"></p>
             <div id="chance-time-reels">
                 <div class="chance-reel" data-role="giver">
@@ -395,6 +400,17 @@
                 </button>
             </form>
         </dialog>
+        <!-- The shop stays open beneath this preview so Cancel returns to the same item grid. -->
+        <dialog id="shop-item-preview" class="item-dialog action-dialog" aria-labelledby="shop-item-name" aria-describedby="shop-item-description shop-item-cost">
+            <h3 id="shop-item-name" tabindex="-1" autofocus></h3>
+            <img id="shop-item-image" alt="">
+            <p id="shop-item-description"></p>
+            <p id="shop-item-cost"></p>
+            <form method="dialog" class="item-dialog-actions">
+                <button type="submit" value="cancel" data-modal-dismiss="Close item preview">Cancel</button>
+                <button type="submit" value="buy" id="buy-shop-item">Buy</button>
+            </form>
+        </dialog>
         <dialog id="boo-spray-dialog" class="item-dialog action-dialog" aria-labelledby="boo-spray-title">
             <h3 id="boo-spray-title">Boo Spray</h3>
             <div id="boo-spray-stage">
@@ -409,7 +425,7 @@
         </dialog>
 
         <dialog id="dueling-glove-dialog" class="item-dialog action-dialog" aria-labelledby="duel-title">
-            <h3 id="duel-title">Dueling Glove</h3>
+            <h3 id="duel-title" tabindex="-1" autofocus>Dueling Glove</h3>
             <p id="duel-message" role="status"></p>
             <div id="duel-opponents"></div>
             <form id="duel-wager-form" hidden>
@@ -422,7 +438,7 @@
         </dialog>
 
         <dialog id="boo-bell-dialog" class="item-dialog action-dialog" aria-labelledby="boo-bell-title">
-            <h3 id="boo-bell-title">Boo Bell</h3>
+            <h3 id="boo-bell-title" tabindex="-1" autofocus>Boo Bell</h3>
             <p id="boo-bell-message" role="status">Tap the bell to send Boo to another player.</p>
             <button type="button" id="boo-bell-launch" class="action-icon" aria-label="Ring the Boo Bell">
                 <img src="images/items/boo_bell_blank.png" alt="">
@@ -444,6 +460,7 @@
             </div>
         </dialog>
 
+        <!-- Both landing and pass-by purchases use this prompt. The caller handles any landing effect. -->
         <dialog id="star-purchase" class="item-dialog action-dialog" aria-labelledby="star-purchase-title" aria-describedby="star-purchase-message">
             <h3 id="star-purchase-title">Buy a Star?</h3>
             <p id="star-purchase-message"></p>
@@ -462,7 +479,7 @@
         </dialog>
 
         <dialog id="genie-lamp-dialog" class="item-dialog" aria-labelledby="genie-lamp-title">
-            <h3 id="genie-lamp-title">Genie Lamp</h3>
+            <h3 id="genie-lamp-title" tabindex="-1" autofocus>Genie Lamp</h3>
             <div class="genie-lamp-art">
                 <button type="button" id="tap-genie-lamp" aria-label="Tap the Genie Lamp to travel to the Star Space">
                     <img id="genie-lamp-image" src="images/items/lamp_genie_blank.png" alt="">
@@ -485,7 +502,7 @@
         </dialog>
 
         <dialog id="item-bag-dialog" class="item-dialog" aria-labelledby="item-bag-title" aria-describedby="item-bag-count">
-            <h3 id="item-bag-title">Item Bag</h3>
+            <h3 id="item-bag-title" tabindex="-1" autofocus>Item Bag</h3>
             <button type="button" id="draw-bag-item" aria-label="Draw a random item">
                 <img src="images/items/item_bag.png" alt="">
             </button>
@@ -509,6 +526,7 @@
                 <button type="submit" value="yes">Yes</button>
             </form>
         </dialog>
+        <!-- The same picker shows dice types or numbered faces when a Custom Mushroom is used. -->
         <dialog id="dice-picker" class="item-dialog" aria-labelledby="dice-picker-title">
             <h3 id="dice-picker-title">Choose Dice</h3>
             <div id="dice-options"></div>
@@ -516,11 +534,13 @@
                 <button type="submit" autofocus data-modal-dismiss="Close window">Cancel</button>
             </form>
         </dialog>
+        <!-- Shared animation stage for abilities, item rewards, and changes to coin and star totals. -->
         <dialog id="ability-reveal" class="item-dialog" aria-labelledby="ability-reveal-name">
             <div class="ability-reveal-art">
                 <img id="ability-reveal-image" alt="">
             </div>
-            <h3 id="ability-reveal-name"></h3>
+            <h3 id="ability-reveal-name" tabindex="-1" autofocus></h3>
+            <!-- The reward flow opens this chooser when the inventory has no empty slot. -->
             <section id="reward-swap" aria-labelledby="reward-swap-title" hidden>
                 <h4 id="reward-swap-title">Item slots are full</h4>
                 <p>Choose an item to replace, or keep your current items.</p>
@@ -841,16 +861,23 @@
 <!--******************** Dice Container ********************-->
         <div class="movement-dice-area">
             <div class="diceContainer">
+                <!-- The script updates this status when Skipper is armed or awaiting a second roll. -->
                 <p id="skipper-status" role="status" hidden></p>
     <!--******************** Dice Thumbnails ********************-->
                 <div id="diceThumbnailContainer"></div>
                 <div class="dice-wrapper">
+                    <!-- Decorative layer beneath the die and its outcome thumbnails. -->
                     <div id="bowser-fury-flames" aria-hidden="true" hidden>
                         <img src="images/bowser-fury-fire-ring.png" alt="">
                     </div>
                     <img src="" id="die-0" alt="Dice Image">
                 </div>
             </div>
+            <!-- The icon cycles through space art while waiting for a landing. The button label stays fixed. -->
+            <button type="button" id="choose-landing-space" aria-label="Select Space" title="Select Space" aria-haspopup="dialog" aria-controls="spaceModal" hidden>
+                <img src="images/spaces/spaces_blue.png" alt="">
+            </button>
+            <!-- Pending mushroom bonuses sit outside the clipped dice circle so they can overlap its rim. -->
             <div id="movement-bonus" role="status" hidden>
                 <img id="pending-red-mushroom" src="images/items/mushroom_red_blank.png" alt="" hidden>
                 <img id="pending-gold-mushroom" src="images/items/mushroom_gold_blank.png" alt="" hidden>
@@ -982,9 +1009,11 @@
             </dialog>
 
 <!--******************** Space Selection Modal ********************-->
-            <div id="spaceModal" class="modal">
+            <!-- Closing the picker leaves the roll pending so the player can finish a pass-by action. -->
+            <div id="spaceModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="landing-space-title">
                 <div class="modal-content">
-                    <h3>Select the Space You Landed On</h3>
+                    <button type="button" id="close-landing-space" class="modal-close-button" aria-label="Close space picker">&times;</button>
+                    <h3 id="landing-space-title">Select the Space You Landed On</h3>
                     <img src="images/spaces/spaces_blue.png" class="space-option" data-space-type="blue" alt="Blue Space">
                     <img src="images/spaces/spaces_red.png" class="space-option" data-space-type="red" alt="Red Space">
                     <img src="images/spaces/spaces_event.png" class="space-option" data-space-type="event" alt="Event Space">
@@ -1018,6 +1047,18 @@
                 </div>
             </div>
 <!--******************** JavaScript ********************-->
+            <script>
+                // Safari can draw a focus ring when a tapped dialog moves focus by script.
+                document.addEventListener('pointerdown', () => {
+                    document.documentElement.setAttribute('data-pointer-focus', '');
+                }, { capture: true, passive: true });
+                document.addEventListener('keydown', event => {
+                    if (event.key === 'Tab') {
+                        document.documentElement.removeAttribute('data-pointer-focus');
+                    }
+                }, true);
+            </script>
+            <!-- Load after the markup because the script looks up controls as soon as it starts. -->
             <script src="script.js"></script>
         </div>
     </body>
