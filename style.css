@@ -2996,7 +2996,7 @@ body:has(#ability-reveal[open].is-item-bag-reward) #item-bag-dialog::backdrop {
 /* Grow from the base size while keeping the icon centered over its corner anchor. */
 @keyframes landing-button-pulse {
     from { transform: translate(-50%, -50%) scale(1); }
-    to { transform: translate(-50%, -50%) scale(1.12); }
+    to { transform: translate(-50%, -50%) scale(1.2); }
 }
 
 #shop-item-image {
